@@ -1,0 +1,49 @@
+[
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=katworld.net&sz=%size%",
+        "fileHash": "sha256-24719879b1935b2baa624e69201b167193d4b20d50c17e2674e550770dc535d8",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 69958,
+        "status": 1,
+        "language": "hi",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "TvSeries",
+            "Movie",
+            "AsianDrama"
+        ],
+        "version": 10,
+        "internalName": "KatWorld",
+        "description": "KatWorld All-in-One (PikaHD, KatmovieHD, MoviesBaba, KatDrama, Katmovie4K)",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/KatWorld.cs3",
+        "name": "KatWorld"
+    },
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
+        "fileHash": "sha256-ca18728922c850fe01ab5dff97cb51b778be9cc74399e48a82a79ab683ef5a65",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 15854,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Movies",
+            "Anime",
+            "TV Series",
+            "Drama"
+        ],
+        "version": 7,
+        "internalName": "YoutubeProvider",
+        "description": "Youtube Extension without ads and with support for 4k videos playback.",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/YoutubeProvider.cs3",
+        "name": "YoutubeProvider"
+    }
+]
