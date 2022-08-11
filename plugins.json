@@ -1,0 +1,431 @@
+[
+    {
+        "iconUrl": "https://anichan.to/favicon.ico",
+        "fileHash": "sha256-2b774e15e4f2f9dd0b4fb559ce73ec298a256a4fe42f8120ce093c2d926fae57",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34024,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AniChan",
+        "description": "AniChan anime \u2022 anichan.to \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AniChan.cs3",
+        "name": "AniChan"
+    },
+    {
+        "iconUrl": "https://anidap.lol/favicon.ico",
+        "fileHash": "sha256-c38d1c2e0c7501e186d74769a76095c3c74f4d18635a2f39d9bb6ce3bb6482f7",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34037,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "Anidap",
+        "description": "Anidap anime \u2022 anidap.lol \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/Anidap.cs3",
+        "name": "Anidap"
+    },
+    {
+        "iconUrl": "https://anidream.to/favicon.ico",
+        "fileHash": "sha256-1945991f901d76f5bde43d2c9490ac2bde2fa7513c634dd4ec2cfcaa28c7abe6",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34019,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AniDream",
+        "description": "AniDream anime \u2022 anidream.to \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AniDream.cs3",
+        "name": "AniDream"
+    },
+    {
+        "iconUrl": "https://anilight.live/favicon.ico",
+        "fileHash": "sha256-ff229fc45086ff0dbf89e38ded6e709a530afed95bb0b224971d705014128d71",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34035,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AniLight",
+        "description": "AniLight anime \u2022 anilight.live \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AniLight.cs3",
+        "name": "AniLight"
+    },
+    {
+        "iconUrl": "https://animepahe.pw/favicon.ico",
+        "fileHash": "sha256-aab230d8f82e61e977551ab78d8d1253f20191f5e321b1e1020ca3855cb02b98",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34013,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AnimePahe",
+        "description": "AnimePahe anime \u2022 animepahe.pw \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AnimePahe.cs3",
+        "name": "AnimePahe"
+    },
+    {
+        "iconUrl": "https://animevilla.net/disk/cropped-fevicon.png",
+        "fileHash": "sha256-a2d4c5b7439417308b069bc054192942e583ab1b2ad07df2de923b641a617f42",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 74473,
+        "status": 1,
+        "language": "hi",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie"
+        ],
+        "version": 2,
+        "internalName": "AnimeVilla",
+        "description": "AnimeVilla Hindi dubbed anime series, movies, trending and ongoing releases",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AnimeVilla.cs3",
+        "name": "AnimeVilla"
+    },
+    {
+        "iconUrl": "https://animex.one/favicon.ico",
+        "fileHash": "sha256-c7969df8a90847d6ec4bd3f55eb5cd67d6a76e25ba808b037a08ff4c8e0b6c41",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34025,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AnimeX",
+        "description": "AnimeX \u2022 English anime \u2022 Browser playback tested. CloudStream playback unverified. Requires Android WebView.",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AnimeX.cs3",
+        "name": "AnimeX"
+    },
+    {
+        "iconUrl": "https://ani.pm/favicon.ico",
+        "fileHash": "sha256-9ee23bb1b5122ebc6d94d804b8384f92e0ab95e5e07c953732d6e2a1936972e7",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34039,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AniPM",
+        "description": "Ani.pm anime \u2022 ani.pm \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AniPM.cs3",
+        "name": "AniPM"
+    },
+    {
+        "iconUrl": "https://anistream.one/favicon.ico",
+        "fileHash": "sha256-b63d7f7875958065c1aeb7891bd32980635c0569a286f3d222e1617c40c8f9fb",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34039,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "Anistream",
+        "description": "Anistream anime \u2022 anistream.one \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/Anistream.cs3",
+        "name": "Anistream"
+    },
+    {
+        "iconUrl": "https://anisuge.tv/favicon.ico",
+        "fileHash": "sha256-fbf3f30b4c34ea03254db23fb371277aeac70a2270df8acb81747af5f190b900",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34036,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AniSuge",
+        "description": "AniSuge anime \u2022 anisuge.tv \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AniSuge.cs3",
+        "name": "AniSuge"
+    },
+    {
+        "iconUrl": "https://anivault.tv/favicon.ico",
+        "fileHash": "sha256-37f61e5c9346293dd2b38ee1be95076bdc49d044e5695ce9823eabd201757546",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34038,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AniVault",
+        "description": "AniVault anime \u2022 anivault.tv \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AniVault.cs3",
+        "name": "AniVault"
+    },
+    {
+        "iconUrl": "https://anixo.live/favicon.ico",
+        "fileHash": "sha256-a21a7e3e7afd2c4109e72e6a9ba62e581e8854894aebe9a005eaa525c65b4e22",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34032,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AniXo",
+        "description": "AniXo anime \u2022 anixo.live \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/AniXo.cs3",
+        "name": "AniXo"
+    },
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=4khdhub.lol&sz=%size%",
+        "fileHash": "sha256-13ad192e2cfa0fc47a3ef5aa2f57baaa176cea2413dca1b79dc1c8f115fa6474",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 49906,
+        "status": 1,
+        "language": "hi",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "version": 7,
+        "internalName": "FourKHDHub",
+        "description": "4KHDHub movies and TV series with multiple audio languages",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/FourKHDHub.cs3",
+        "name": "FourKHDHub"
+    },
+    {
+        "iconUrl": "https://gotaku.to/favicon.ico",
+        "fileHash": "sha256-aeeff679fe519f6de5e2209c4cb3e54e21c4d0619c92212ba7f2b31113fd7eb1",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34036,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "Gotaku",
+        "description": "Gotaku anime \u2022 gotaku.to \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/Gotaku.cs3",
+        "name": "Gotaku"
+    },
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=katworld.net&sz=%size%",
+        "fileHash": "sha256-bc0a6ebb2c1073e2108cb41ac359f305601ce37305ebb01d9218568f18afe3ad",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 92342,
+        "status": 1,
+        "language": "hi",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "TvSeries",
+            "Movie",
+            "AsianDrama"
+        ],
+        "version": 12,
+        "internalName": "KatWorld",
+        "description": "KatWorld All-in-One (PikaHD, KatmovieHD, MoviesBaba, KatDrama, Katmovie4K, Katmovie18 [NSFW])",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/KatWorld.cs3",
+        "name": "KatWorld"
+    },
+    {
+        "iconUrl": "https://meguanime.com/favicon.ico",
+        "fileHash": "sha256-14425c119956b0e25fcbf96439b5f5b58f9c2f581aa7f6ae2ef6ce9d278cf26c",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34037,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "MeguAnimes",
+        "description": "MeguAnimes anime \u2022 meguanime.com \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/MeguAnimes.cs3",
+        "name": "MeguAnimes"
+    },
+    {
+        "iconUrl": "https://miruro.cx/favicon.ico",
+        "fileHash": "sha256-cdead62197e357ad4ba42ebda5d09ee1e9993676794fd59bf5bab0113b36c897",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34044,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "Miruro",
+        "description": "Miruro anime \u2022 miruro.cx \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/Miruro.cs3",
+        "name": "Miruro"
+    },
+    {
+        "iconUrl": "https://mkissa.to/favicon.ico",
+        "fileHash": "sha256-b76142232c90e7e5b47a11338c5518ea4053cc3b586b90cb34e86f94643022f6",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34039,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "MKissa",
+        "description": "MKissa anime \u2022 mkissa.to \u2022 Test build \u2022 Streaming may be unavailable \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/MKissa.cs3",
+        "name": "MKissa"
+    },
+    {
+        "iconUrl": "https://nekowatch.xyz/favicon.ico",
+        "fileHash": "sha256-905471d6f4a856e4e365e964fbe69bb18caa2d8d6c54bb7d20253ebb394d1527",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34041,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "NekoWatch",
+        "description": "NekoWatch anime \u2022 nekowatch.xyz \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/NekoWatch.cs3",
+        "name": "NekoWatch"
+    },
+    {
+        "iconUrl": "https://reanime.cz/favicon.ico",
+        "fileHash": "sha256-d45db2a0c8ceb3a3c1a8f252fc13b68773f7814f9764c60985e4137c4ebac0dd",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 34027,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "ReAnime",
+        "description": "Re:ANIME anime \u2022 reanime.cz \u2022 Test build \u2022 CloudStream playback unverified \u2022 Android WebView",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/ReAnime.cs3",
+        "name": "ReAnime"
+    },
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
+        "fileHash": "sha256-ca18728922c850fe01ab5dff97cb51b778be9cc74399e48a82a79ab683ef5a65",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Deathscythe0x1/scythe-repo",
+        "fileSize": 15854,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Deathscythe0x1"
+        ],
+        "tvTypes": [
+            "Movies",
+            "Anime",
+            "TV Series",
+            "Drama"
+        ],
+        "version": 7,
+        "internalName": "YoutubeProvider",
+        "description": "Youtube Extension without ads and with support for 4k videos playback.",
+        "url": "https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/builds/YoutubeProvider.cs3",
+        "name": "YoutubeProvider"
+    }
+]
