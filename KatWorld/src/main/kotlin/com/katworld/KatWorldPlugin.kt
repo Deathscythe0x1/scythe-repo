@@ -9,7 +9,9 @@ import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -61,6 +63,75 @@ class KatMovieHDProvider : KatWorldBaseProvider(Site.HD)
 class MoviesBabaProvider : KatWorldBaseProvider(Site.BABA)
 class KatDramaProvider : KatWorldBaseProvider(Site.DRAMA)
 class KatMovie4KProvider : KatWorldBaseProvider(Site.UHD)
+
+// CloudStream needs the row names before the first network request. Keep the
+// website's category keys here and resolve their paths on the current domain.
+private fun Site.sections(): List<MainPageData> {
+    val rows = when (this) {
+        Site.HD -> listOf(
+            "movie" to "Movies",
+            "hindi-dubbed" to "Hindi Dubbed",
+            "tv-series-dubbed" to "Dubbed TV Series",
+            "dual-audio" to "Dual Audio",
+            "bollywood" to "Bollywood",
+            "south-indian" to "South Indian",
+            "hollywood-eng" to "Hollywood in English",
+            "hindi-webseries" to "Hindi Web Series",
+            "4k-uhd" to "4K UHD",
+            "netflix" to "Netflix",
+            "korean-drama" to "Korean Drama in Hindi",
+            "animated" to "Animated",
+            "action" to "Action",
+            "comedy" to "Comedy",
+            "thriller" to "Thriller",
+            "horror" to "Horror"
+        )
+        Site.PIKA -> listOf(
+            "anime-hindi-dubbed" to "Hindi Dubbed Anime",
+            "movie" to "Movies",
+            "anime-dubbed" to "English Dubbed Anime",
+            "anime-eng-subbed" to "English Subbed Anime",
+            "tv-shows" to "TV Shows",
+            "complete-season" to "Complete Seasons",
+            "dual-audio" to "Dual Audio",
+            "isekai" to "Isekai",
+            "action" to "Action",
+            "fantasy" to "Fantasy",
+            "romance" to "Romance"
+        )
+        Site.DRAMA -> listOf(
+            "korean-drama-in-hindi" to "Korean Drama in Hindi",
+            "korean-movies" to "Korean Movies",
+            "chinese-drama-in-hindi" to "Chinese Drama in Hindi",
+            "japanese-drama-in-hindi" to "Japanese Drama in Hindi",
+            "turkish-drama-in-hindi" to "Turkish Drama in Hindi",
+            "thai-tv-series-in-hindi" to "Thai Series in Hindi",
+            "hindi-dubbed" to "Hindi Dubbed",
+            "complete-season" to "Complete Seasons",
+            "netflix" to "Netflix",
+            "romance" to "Romance",
+            "thriller" to "Thriller"
+        )
+        Site.BABA -> listOf(
+            "movie" to "Movies",
+            "hindi-dubbed" to "Hindi Dubbed",
+            "bollywood" to "Bollywood",
+            "south-indian" to "South Indian",
+            "web-series" to "Web Series",
+            "dual-audio" to "Dual Audio",
+            "punjabi" to "Punjabi"
+        )
+        Site.UHD -> listOf(
+            "dubbed-movie" to "4K Dubbed Movies",
+            "hindi-dubbed" to "4K Hindi Dubbed",
+            "dual-audio" to "4K Dual Audio",
+            "action" to "4K Action",
+            "adventure" to "4K Adventure"
+        )
+    }
+    val latest = if (this == Site.UHD) "4K Releases" else "Latest Releases"
+    return mainPageOf("" to latest, *rows.toTypedArray())
+}
 
 private const val PORTAL = "https://katworld.net/"
 private val headers = mapOf(
@@ -173,10 +244,39 @@ private fun Page.portalTarget(site: Site): String? {
     }
 }
 
-private data class Endpoint(val base: String, val svelte: Boolean, val owner: Site, val expires: Long) {
-    fun route(site: Site, query: String?, page: Int): String {
+private fun Page.categoryPaths(): Map<String, String> {
+    val paths = mutableMapOf<String, String>()
+    val slug = Regex("[a-z0-9-]+")
+    for (obj in objects) {
+        for (row in obj.optJSONArray("data")?.objects().orEmpty()) {
+            val key = row.string("slug")
+            if (slug.matches(key)) paths[key] = "category/" + key
+        }
+    }
+    // WordPress menus can include a parent category in the permalink.
+    for (anchor in doc.select("a[href*=/category/]")) {
+        val link = url.resolveHttp(anchor.attr("href")) ?: continue
+        if (link.host() != url.host()) continue
+        val path = link.path().trim('/')
+        if (path.startsWith("category/") && path.split('/').all { slug.matches(it) })
+            paths[path.substringAfterLast('/')] = path
+    }
+    if ("movie" !in paths) paths["dubbed-movie"]?.let { paths["movie"] = it }
+    return paths
+}
+
+private data class Endpoint(
+    val base: String, val svelte: Boolean, val owner: Site, val expires: Long,
+    val categories: Map<String, String>
+) {
+    fun route(site: Site, query: String?, page: Int, section: String = ""): String? {
         val four = site == Site.UHD && owner == Site.HD
-        val category = if (four && query == null) "category/4k-uhd" else ""
+        val category = when {
+            query != null -> ""
+            four -> "category/4k-uhd"
+            section.isEmpty() -> ""
+            else -> categories[section] ?: return null
+        }
         val params = mutableListOf<String>()
         val path = if (svelte) {
             if (page > 1) params.add("page=" + page)
@@ -219,16 +319,16 @@ private fun Element.poster(base: String): String? {
         .firstNotNullOfOrNull { base.resolveHttp(it)?.takeUnless { src -> placeholder.containsMatchIn(src) } }
 }
 
-private data class Post(val raw: String, val url: String, val poster: String?, val categories: String = "")
+private data class Post(val raw: String, val url: String, val poster: String?, val categories: Set<String>)
 private data class Listing(val posts: List<Post>, val next: Boolean)
-private val ignorePath = Regex("""(?i)^/(?:category|tag|page|author|wp-[^/]*|dmca|how-to-download|contact(?:-us)?|privacy-policy|disclaimer|vpn|feed|pikahd|katdrama|go|search)(?:/|$)""")
+private val ignorePath = Regex("""(?i)^/(?:category|tag|page|author|wp-[^/]*|dmca|how-to-download|contact(?:-us)?|privacy-policy|disclaimer|vpn|feed|pikahd|katdrama|moviesbaba|go|search)(?:/|$)""")
 private val cards = "article, .post, .post-item, .blog-post, .result-item, .grid-item, .movie-item, .fe-card, .item, ul.recent-posts li"
 private val headings = "h1 a[href], h2 a[href], h3 a[href], h4 a[href], .entry-title a[href], .post-title a[href], .title a[href]"
 
 private fun Page.listing(owner: Site, number: Int): Listing? {
     val records = data?.optJSONArray("items")
     val found = linkedMapOf<String, Post>()
-    fun add(raw: String, href: String, image: String?, categories: String = "") {
+    fun add(raw: String, href: String, image: String?, categories: Set<String>) {
         val link = url.resolveHttp(href) ?: return
         if (!owner.accepts(link.host()) || ignorePath.containsMatchIn(link.path()) ||
             (link.path().trim('/').isEmpty() && URI(link).rawQuery?.startsWith("p=") != true) ||
@@ -243,8 +343,11 @@ private fun Page.listing(owner: Site, number: Int): Listing? {
             if (item.string("post_status").let { it.isNotEmpty() && it != "publish" }) continue
             val slug = item.string("slug").trim('/')
             if (slug.isEmpty()) continue
+            val tags = item.optJSONArray("categories")
+            val categories = if (tags == null) emptySet() else
+                (0 until tags.length()).map { tags.optString(it) }.toSet()
             add(Parser.unescapeEntities(item.string("post_title"), false), "/" + slug,
-                url.resolveHttp(item.string("thumbnail_image")), item.optJSONArray("categories")?.toString().orEmpty())
+                url.resolveHttp(item.string("thumbnail_image")), categories)
         }
         val info = data ?: return null
         val pages = info.optInt("totalPages", -1)
@@ -258,7 +361,9 @@ private fun Page.listing(owner: Site, number: Int): Listing? {
             ?: card.selectFirst("a[href]:has(img)") ?: card.selectFirst("a[href]") ?: return
         val img = card.selectFirst("img:not(.avatar)")
         val raw = anchor.text().ifBlank { anchor.attr("title") }.ifBlank { img?.attr("alt").orEmpty() }
-        add(raw, anchor.attr("href"), img?.poster(url), card.className())
+        val categories = card.classNames().filter { it.startsWith("category-") }
+            .map { it.removePrefix("category-") }.toSet()
+        add(raw, anchor.attr("href"), img?.poster(url), categories)
     }
     doc.select(cards).forEach(::fromCard)
     if (found.isEmpty()) {
@@ -426,10 +531,14 @@ abstract class KatWorldBaseProvider internal constructor(
     override var lang = "hi"
     override val supportedTypes = setOf(site.movie, site.series, TvType.Movie, TvType.TvSeries)
     override val hasMainPage = true
-    override val mainPage = mainPageOf("" to if (site == Site.UHD) "4K Releases" else "Latest Releases")
+    override val mainPage = site.sections()
 
     @Volatile private var current: Endpoint? = null
     private val discovery = Mutex()
+    private var unavailableUntil = 0L
+    private val categoryRequests = Semaphore(4)
+    private val uhdLock = Mutex()
+    private val uhdPages = linkedMapOf<Int, Pair<Long, Listing>>()
 
     private suspend fun sitePage(start: String, owner: Site): Page =
         readPage(start, null, http) { url ->
@@ -447,7 +556,11 @@ abstract class KatWorldBaseProvider internal constructor(
             current?.takeIf { it !== before && it.expires > System.currentTimeMillis() }?.let {
                 attempt { use(it, null) }?.let { result -> return@withLock result }
             }
+            // Parallel home rows must not each retry an unavailable portal.
+            if (System.currentTimeMillis() < unavailableUntil)
+                throw ErrorLoadingException(name + " temporarily unavailable")
             var failure: Exception? = null
+            var reachedCatalog = false
             val owners = if (site == Site.UHD) listOf(site, Site.HD) else listOf(site)
             for (owner in owners) {
                 val portal = PORTAL + "?type=" + owner.key
@@ -469,7 +582,9 @@ abstract class KatWorldBaseProvider internal constructor(
                         if (!svelte && home.doc.selectFirst(cards + ", " + headings + ", a[rel=bookmark]") == null)
                             continue
                         val ttl = if (owner == site && start == portal) 30 * 60_000L else 5 * 60_000L
-                        val endpoint = Endpoint(root, svelte, owner, System.currentTimeMillis() + ttl)
+                        reachedCatalog = true
+                        val endpoint = Endpoint(root, svelte, owner, System.currentTimeMillis() + ttl,
+                            home.categoryPaths())
                         val result = use(endpoint, home) ?: continue
                         mainUrl = root
                         current = endpoint
@@ -481,12 +596,13 @@ abstract class KatWorldBaseProvider internal constructor(
                     }
                 }
             }
+            if (!reachedCatalog) unavailableUntil = System.currentTimeMillis() + 15_000L
             throw ErrorLoadingException(name + " unavailable. " + (failure?.message ?: "No valid catalog returned."))
         }
     }
 
     private fun Post.response(): SearchResponse {
-        val series = seriesPattern.containsMatchIn(raw) || categories.contains("tv-series") || raw.part(1) != null
+        val series = seriesPattern.containsMatchIn(raw) || categories.any { it.startsWith("tv-series") } || raw.part(1) != null
         val title = clean(raw)
         val date = yearPattern.find(raw)?.value?.toIntOrNull()
         val result = when {
@@ -501,7 +617,7 @@ abstract class KatWorldBaseProvider internal constructor(
     }
 
     private suspend fun browse(query: String?, number: Int): Listing = request { endpoint, home ->
-        val target = endpoint.route(site, query, number)
+        val target = endpoint.route(site, query, number) ?: return@request null
         val page = if (home != null && target == endpoint.base + "/") home else sitePage(target, endpoint.owner)
         if (!endpoint.owner.accepts(page.url.host())) return@request null
         val listing = page.listing(endpoint.owner, number) ?: return@request null
@@ -510,9 +626,53 @@ abstract class KatWorldBaseProvider internal constructor(
         listing.copy(posts = listing.posts.filter { uhd.containsMatchIn(it.raw + " " + it.categories) })
     }
 
+    private suspend fun category(section: String, number: Int): Listing? {
+        // Discover the site once. A missing category should not trigger a domain change.
+        val endpoint = request { resolved, _ -> resolved }
+        val target = endpoint.route(site, null, number, section) ?: return null
+        val result = categoryRequests.withPermit { sitePage(target, endpoint.owner) }
+        if (!endpoint.owner.accepts(result.url.host()) ||
+            result.url.path().trim('/') != target.path().trim('/')) return null
+        val listing = result.listing(endpoint.owner, number) ?: return null
+        // A few feeds cross-list English-only dubs or movies in a series row.
+        if (section == "hindi-webseries") return listing.copy(posts = listing.posts.filterNot {
+            it.raw.contains("Full Movie", ignoreCase = true)
+        })
+        if (section.endsWith("-in-hindi") || section.endsWith("hindi-dubbed"))
+            return listing.copy(posts = listing.posts.filterNot {
+                it.raw.contains("English Dubbed", true) && !it.raw.contains("Hindi", true)
+            })
+        return listing
+    }
+
+    private suspend fun uhdSection(section: String, number: Int): Listing {
+        // The fallback site only exposes one UHD feed. Share it across the 4K
+        // rows so they cannot accidentally show the site's regular HD catalog.
+        val listing = uhdLock.withLock {
+            val cached = uhdPages[number]
+            if (cached != null && cached.first > System.currentTimeMillis()) cached.second
+            else {
+                val fresh = browse(null, number)
+                uhdPages[number] = (System.currentTimeMillis() + 60_000L) to fresh
+                if (uhdPages.size > 4) uhdPages.remove(uhdPages.keys.first())
+                fresh
+            }
+        }
+        if (section.isEmpty()) return listing
+        return listing.copy(posts = listing.posts.filter { post ->
+            section in post.categories || (section == "hindi-dubbed" && post.raw.contains("Hindi Dubbed", true))
+        })
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val result = browse(null, page.coerceAtLeast(1))
-        return newHomePageResponse(request.name, result.posts.map { it.response() }, result.next)
+        val number = page.coerceAtLeast(1)
+        val section = request.data
+        val result = when {
+            site == Site.UHD -> uhdSection(section, number)
+            section.isEmpty() -> browse(null, number)
+            else -> attempt { category(section, number) } ?: Listing(emptyList(), false)
+        }
+        return newHomePageResponse(request.name, result.posts.map { it.response() }, result.next && result.posts.isNotEmpty())
     }
 
     override suspend fun search(query: String): List<SearchResponse> = search(query, 1).items
