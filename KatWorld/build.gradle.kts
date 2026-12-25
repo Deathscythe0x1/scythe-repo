@@ -1,5 +1,9 @@
 version = 9
 
+dependencies {
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+}
+
 cloudstream {
     language = "hi"
     description = "KatWorld All-in-One (PikaHD, KatmovieHD, MoviesBaba, KatDrama, Katmovie4K)"
@@ -8,6 +12,7 @@ cloudstream {
     status = 1
     tvTypes = listOf(
         "Anime",
+        "AnimeMovie",
         "TvSeries",
         "Movie",
         "AsianDrama"

@@ -7,7 +7,7 @@ A small [CloudStream](https://github.com/recloudstream/cloudstream) plugin repos
 | Plugin | Description |
 |---|---|
 | **YouTube** | Search YouTube videos and play them in CloudStream. |
-| **Katworld** | Search videos and play them in CloudStream it include the katmoviehd pikahd moviebaba and many more. |
+| **KatWorld** | Browse PikaHD, KatmovieHD, MoviesBaba, KatDrama and Katmovie4K. |
 
 ## Install
 
@@ -15,13 +15,13 @@ A small [CloudStream](https://github.com/recloudstream/cloudstream) plugin repos
 2. Enter any name, and paste this link as the URL:
 
 ```
-https://raw.githubusercontent.com/Deathscythe0x1/Extenstions-test/master/repo.json
+https://raw.githubusercontent.com/Deathscythe0x1/Extenstions-Cloudstream/master/repo.json
 ```
 
-3. Open the repository and download **Download the Extenstion you want**
-4. Close CloudStream completely and reopen it. Then use the **Search** tab and select Extenstion as a source.
+3. Open the repository and install the extension you want.
+4. Close CloudStream completely and reopen it. Then use the **Search** tab and select the provider as a source.
 
-**One-tap install on Android:** open <https://deathscythe0x1.github.io/Extenstions-test/> and tap **Add to CloudStream**.
+**One-tap install on Android:** open <https://deathscythe0x1.github.io/Extenstions-Cloudstream/> and tap **Add to CloudStream**.
 
 ## Notes
 
@@ -33,13 +33,13 @@ https://raw.githubusercontent.com/Deathscythe0x1/Extenstions-test/master/repo.js
 
 This repo is a fork of [recloudstream/TestPlugins](https://github.com/recloudstream/TestPlugins). Every push to `master` builds the plugins automatically with GitHub Actions and publishes them to the `builds` branch.
 
-To build locally you need JDK 17 and the Android SDK, then run:
+To build both plugins and the plugin list locally, install JDK 17 and Android SDK 35, then run the following command.
 
 ```
-./gradlew YoutubeProvider:make
+./gradlew make makePluginsJson
 ```
 
-On Windows, use `.\gradlew.bat YoutubeProvider:make`.
+On Windows, use `.\gradlew.bat make makePluginsJson`. To build only KatWorld, use the `KatWorld:make` task.
 
 ## License
 

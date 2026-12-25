@@ -3,6 +3,6 @@
   "description": "My CloudStream plugins",
   "manifestVersion": 1,
   "pluginLists": [
-    "https://raw.githubusercontent.com/Deathscythe0x1/Extenstions-test/builds/plugins.json"
+    "https://raw.githubusercontent.com/Deathscythe0x1/Extenstions-Cloudstream/builds/plugins.json"
   ]
 }
