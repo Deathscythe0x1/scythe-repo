@@ -1,46 +1,62 @@
-# My CloudStream Plugins
+# 🎯 Scythe Cloudstream Repo
 
-A small [CloudStream](https://github.com/recloudstream/cloudstream) plugin repository.
+A minimal [CloudStream](https://github.com/recloudstream/cloudstream) plugin repository.
 
-## Plugins
+---
 
-| Plugin | Description |
-|---|---|
-| **YouTube** | Search YouTube videos and play them in CloudStream. |
-| **KatWorld** | Browse PikaHD, KatmovieHD, MoviesBaba, KatDrama and Katmovie4K. |
+## 📦 Plugins
 
-## Install
+| Plugin | Language | Description |
+|---|---|---|
+| **KatWorld** | Hindi | PikaHD, KatmovieHD, MoviesBaba, KatDrama & Katmovie4K |
+| **YouTube** | English | Search and play YouTube videos |
 
-1. Open CloudStream and go to **Settings → Extensions → Add repository**.
-2. Enter any name, and paste this link as the URL:
+---
 
-```
-https://raw.githubusercontent.com/Deathscythe0x1/Extenstions-Cloudstream/master/repo.json
-```
+## ➕ Install
 
-3. Open the repository and install the extension you want.
-4. Close CloudStream completely and reopen it. Then use the **Search** tab and select the provider as a source.
+**One-tap (Android):** [Add to CloudStream →](https://deathscythe0x1.github.io/scythe-repo/)
 
-**One-tap install on Android:** open <https://deathscythe0x1.github.io/Extenstions-Cloudstream/> and tap **Add to CloudStream**.
+**Manual:** Go to **Settings → Extensions → Add repository** and paste:
 
-## Notes
-
-- YouTube search relies on free public [Piped](https://github.com/TeamPiped/Piped) servers. The plugin tries several of them in turn, but they sometimes go down, so search may fail for a while. Playback uses CloudStream's built-in YouTube extractor.
-- This is a personal learning project. It is not affiliated with YouTube, Google, or CloudStream.
-- Using YouTube through third-party tools may go against YouTube's terms of service, so use it at your own risk.
-
-## Build it yourself
-
-This repo is a fork of [recloudstream/TestPlugins](https://github.com/recloudstream/TestPlugins). Every push to `master` builds the plugins automatically with GitHub Actions and publishes them to the `builds` branch.
-
-To build both plugins and the plugin list locally, install JDK 17 and Android SDK 35, then run the following command.
-
-```
-./gradlew make makePluginsJson
+```text
+https://raw.githubusercontent.com/Deathscythe0x1/scythe-repo/master/repo.json
 ```
 
-On Windows, use `.\gradlew.bat make makePluginsJson`. To build only KatWorld, use the `KatWorld:make` task.
+> **Note:** YouTube search uses public [Piped](https://github.com/TeamPiped/Piped) instances, which may occasionally go down. This repository is not affiliated with YouTube, Google, or CloudStream.
 
-## License
+---
 
-Everything from the original template is released into the public domain.
+## 🧰 Tools & Technologies
+
+<p align="left">
+  <a href="https://skillicons.dev">
+    <img src="https://skillicons.dev/icons?i=kotlin,androidstudio,gradle,github,githubactions&theme=light&perline=5" />
+  </a>
+</p>
+
+---
+
+## 📄 License
+
+[![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)
+
+These extensions are **free software**: you can use, study, share, and modify them as you wish.
+
+They are distributed under the terms of the [GNU General Public License](https://www.gnu.org/licenses/gpl.html) version 3 or later, published by the Free Software Foundation.
+
+---
+
+## ⚖️ DMCA Disclaimer
+
+These extensions function similarly to a standard web browser by fetching video links from the internet.
+
+- **No content is hosted by this repository or the Cloudstream 3 application.**
+- Any content accessed is hosted by third-party websites.
+- Users are solely responsible for their usage and must comply with their local laws.
+
+If you believe content is violating copyright laws, please contact the **actual file hosts**, **not** the developers of this repository or the Cloudstream 3 app.
+
+---
+
+**Thank You for using Scythe Repo!**

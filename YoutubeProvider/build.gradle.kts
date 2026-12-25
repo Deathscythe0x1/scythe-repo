@@ -10,7 +10,7 @@ cloudstream {
     // All of these properties are optional, you can safely remove any of them.
 
     description = "Youtube Extension without ads and with support for 4k videos playback."
-    authors = listOf("Deathscyhthe0x1")
+    authors = listOf("Deathscythe0x1")
 
     /**
     * Status int as one of the following:
