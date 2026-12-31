@@ -24,9 +24,16 @@ internal object Catalog {
         Card(title, url, poster, year(card.select(".movie-card-meta").text()))
     }.distinctBy { it.url }
 
-    fun links(element: Element) = element.select("a[href]").filter {
-        it.text().contains("HubCloud", true) || it.absUrl("href").startsWith("https://hubcloud.")
-    }.map { it.absUrl("href") }.filter { it.startsWith("https://") }.distinct()
+    fun movieLinks(doc: Document) = doc.select(".download-item").flatMap { links(it) }.distinct()
+
+    private fun links(element: Element): List<String> {
+        val title = element.select(".file-title, .episode-file-title").text()
+        return element.select("a[href]").filter {
+            it.text().contains("HubCloud", true) || it.absUrl("href").startsWith("https://hubcloud.")
+        }.map { it.absUrl("href") }.filter { it.startsWith("https://") }.map {
+            Source.from(title, it).encode()
+        }.distinct()
+    }
 
     fun episodes(doc: Document): Map<Numbering, List<String>> {
         val groups = mutableMapOf<Numbering, MutableSet<String>>()

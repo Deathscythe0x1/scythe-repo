@@ -1,24 +1,25 @@
 package com.fourkhdhub
 
 import com.lagradost.cloudstream3.*
-import com.lagradost.cloudstream3.network.WebViewResolver
-import com.lagradost.cloudstream3.plugins.BasePlugin
+import android.content.Context
+import com.lagradost.cloudstream3.plugins.Plugin
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.utils.ExtractorLink
-import com.lagradost.cloudstream3.utils.loadExtractor
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.jsoup.nodes.Document
 import java.net.URLEncoder
-import java.util.Collections
-import java.util.concurrent.CancellationException
 
 @CloudstreamPlugin
-class FourKHDHubPlugin : BasePlugin() {
-    override fun load() {
-        registerMainAPI(FourKHDHubProvider())
+class FourKHDHubPlugin : Plugin() {
+    override fun load(context: Context) {
+        registerMainAPI(FourKHDHubProvider(context.applicationContext))
     }
 }
 
-class FourKHDHubProvider : MainAPI() {
+class FourKHDHubProvider(context: Context) : MainAPI() {
+    override val usesWebView = true
+    private val sources = Sources(HubRedirect(context)::resolve, { app.get(it, timeout = 12).document })
     override var mainUrl = "https://4khdhub.lol"
     override var name = "4KHDHub"
     override var lang = "hi"
@@ -76,7 +77,7 @@ class FourKHDHubProvider : MainAPI() {
             }
             newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes)
         } else {
-            val links = doc.select(".download-item").flatMap { Catalog.links(it) }.distinct()
+            val links = Catalog.movieLinks(doc)
             newMovieLoadResponse(title, url, TvType.Movie, links.joinToString("\n"))
         }
         response.posterUrl = doc.selectFirst("meta[property=og:image]")?.absUrl("content")
@@ -86,49 +87,12 @@ class FourKHDHubProvider : MainAPI() {
         return response
     }
 
-    private val hub = Regex("""^https://(?:www\.)?hubcloud\.[a-z.]+/(?:drive/|video/|hubcloud\.php\?).+""", RegexOption.IGNORE_CASE)
-
-    private suspend fun destination(link: String): String? {
-        if (hub.matches(link)) return link
-        if (!link.startsWith("https://greenmotors.club/?id=")) return null
-        // Let the site's timer finish. Follow only a HubCloud destination.
-        val resolver = WebViewResolver(
-            interceptUrl = hub, useOkhttp = false, timeout = 25_000L,
-            script = """
-                (function() {
-                    if (window.fourKHubWaiting) return;
-                    window.fourKHubWaiting = true;
-                    const timer = setInterval(function() {
-                        const a = document.querySelector('#btn_l a[href*="hubcloud."]');
-                        if (a && /^(www\.)?hubcloud\./i.test(a.hostname) && a.protocol === 'https:') {
-                            clearInterval(timer);
-                            location.assign(a.href);
-                        }
-                    }, 500);
-                })()
-            """.trimIndent()
-        )
-        return resolver.resolveUsingWebView(link, "$mainUrl/").first?.url?.toString()
-    }
-
     override suspend fun loadLinks(
         data: String, isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit
-    ): Boolean {
-        val seen = Collections.synchronizedSet(mutableSetOf<String>())
-        // The redirect page uses shared browser storage, so resolve one link at a time.
-        for (link in data.lines().distinct()) {
-            try {
-                val target = destination(link) ?: continue
-                loadExtractor(target, "$mainUrl/", subtitleCallback) { video ->
-                    if (video.url.isNotBlank() && seen.add(video.url)) callback(video)
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // An unavailable quality should not prevent trying the next one.
-            }
-        }
-        return seen.isNotEmpty()
+    ): Boolean = sources.load(data) { stream ->
+        callback(newExtractorLink(name, "$name • ${stream.server}", stream.url, ExtractorLinkType.VIDEO) {
+            quality = stream.quality
+        })
     }
 }

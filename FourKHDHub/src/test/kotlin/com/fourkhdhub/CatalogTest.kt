@@ -35,7 +35,7 @@ class CatalogTest {
               ${file("S01E03 2160p", 2)}
             </div>
         """)
-        val result = Catalog.episodes(doc)
+        val result = Catalog.episodes(doc).mapValues { (_, links) -> links.map { it.substringAfterLast('|') } }
         assertEquals(listOf(Numbering(1, 3), Numbering(2, 3)), result.keys.toList())
         assertEquals(listOf("https://example.org/1", "https://example.org/2"), result[Numbering(1, 3)])
         assertEquals(listOf("https://example.org/3"), result[Numbering(2, 3)])
