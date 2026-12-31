@@ -34,7 +34,8 @@ internal data class Source(val quality: Int, val priority: Int, val url: String)
 internal class Sources(
     private val redirect: suspend (String) -> String?,
     private val fetch: suspend (String) -> Document,
-    private val playable: (String) -> Boolean = Playback::playable
+    private val playable: (String) -> Boolean = Playback::playable,
+    private val report: (String) -> Unit = {}
 ) {
     suspend fun load(data: String, emit: suspend (Stream) -> Unit): Boolean = withContext(Dispatchers.IO) {
         val sources = data.lines().mapNotNull(Source::parse).distinctBy { it.url }
@@ -45,12 +46,11 @@ internal class Sources(
             // Each redirect has its own countdown. Skip duplicate encodes after a verified result.
             if (source.quality in resolutions) continue
             val stream = try {
-                val hub = redirect(source.url) ?: continue
-                val page = Playback.serverPage(fetch(hub)) ?: continue
-                Playback.streams(fetch(page)).firstOrNull { it.url !in seen && playable(it.url) }
+                resolve(source, seen)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                report("Source failed: ${error.javaClass.simpleName}")
                 null
             } ?: continue
             seen.add(stream.url)
@@ -58,5 +58,25 @@ internal class Sources(
             emit(stream)
         }
         seen.isNotEmpty()
+    }
+
+    private suspend fun resolve(source: Source, seen: Set<String>): Stream? {
+        report("Resolving ${source.quality}p")
+        val hub = redirect(source.url) ?: return failed("Redirect timed out")
+        val host = fetch(hub)
+        val page = Playback.serverPage(host) ?: return failed("Missing host download button")
+        val candidates = Playback.streams(fetch(page))
+        if (candidates.isEmpty()) return failed("No supported mirrors")
+        for (candidate in candidates) {
+            if (candidate.url in seen) continue
+            if (playable(candidate.url)) return candidate
+            report("${candidate.server} did not return video")
+        }
+        return null
+    }
+
+    private fun failed(reason: String): Stream? {
+        report(reason)
+        return null
     }
 }

@@ -2,11 +2,13 @@ package com.fourkhdhub
 
 import com.lagradost.cloudstream3.*
 import android.content.Context
+import android.util.Log
 import com.lagradost.cloudstream3.plugins.Plugin
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import java.net.URLEncoder
 
@@ -19,7 +21,12 @@ class FourKHDHubPlugin : Plugin() {
 
 class FourKHDHubProvider(context: Context) : MainAPI() {
     override val usesWebView = true
-    private val sources = Sources(HubRedirect(context)::resolve, ::fetchPage)
+    private val sources = Sources(
+        redirect = HubRedirect(context)::resolve,
+        // Fetch the host's HTML including its inline PixelServer assignment.
+        fetch = { Jsoup.connect(it).timeout(12_000).get() },
+        report = { Log.d("FourKHDHub", it) }
+    )
 
     private suspend fun fetchPage(url: String): Document {
         val response = app.get(url, timeout = 12)
