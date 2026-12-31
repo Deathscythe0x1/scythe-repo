@@ -8,6 +8,7 @@ A minimal [CloudStream](https://github.com/recloudstream/cloudstream) plugin rep
 
 | Plugin | Language | Description |
 |---|---|---|
+| **4KHDHub** | Hindi | Movies and TV series with multiple audio languages via HubCloud (Android) |
 | **KatWorld** | Hindi | PikaHD, KatmovieHD, MoviesBaba, KatDrama & Katmovie4K |
 | **YouTube** | English | Search and play YouTube videos |
 
