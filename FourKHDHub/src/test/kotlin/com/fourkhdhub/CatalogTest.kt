@@ -5,6 +5,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CatalogTest {
+    @Test fun relativeTitlesSurviveCloudStreamResponseParsing() {
+        val html = """<a href="/dark-series-1/" class="movie-card"><span class="movie-card-title">Dark</span></a>"""
+        assertEquals(emptyList<Card>(), Catalog.cards(Jsoup.parse(html)))
+        val page = Catalog.parsePage(html, "https://4khdhub.lol/category/series/?pagex=1")
+        assertEquals("https://4khdhub.lol/dark-series-1/", Catalog.cards(page).single().url)
+    }
+
     @Test fun cardsResolveRelativeLinksAndSkipDuplicates() {
         val card = """
             <a class="movie-card" href="/example-series-1/">

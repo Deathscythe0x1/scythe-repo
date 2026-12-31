@@ -19,7 +19,12 @@ class FourKHDHubPlugin : Plugin() {
 
 class FourKHDHubProvider(context: Context) : MainAPI() {
     override val usesWebView = true
-    private val sources = Sources(HubRedirect(context)::resolve, { app.get(it, timeout = 12).document })
+    private val sources = Sources(HubRedirect(context)::resolve, ::fetchPage)
+
+    private suspend fun fetchPage(url: String): Document {
+        val response = app.get(url, timeout = 12)
+        return Catalog.parsePage(response.text, response.url)
+    }
     override var mainUrl = "https://4khdhub.lol"
     override var name = "4KHDHub"
     override var lang = "hi"
@@ -51,7 +56,7 @@ class FourKHDHubProvider(context: Context) : MainAPI() {
         val category = request.data
         val path = if (category.isBlank()) "/?pagex=$page"
             else "/category/$category/?catx=$category&pagex=$page"
-        val doc = app.get(mainUrl + path).document
+        val doc = fetchPage(mainUrl + path)
         return newHomePageResponse(request.name, listing(doc), doc.hasNext())
     }
 
@@ -60,12 +65,12 @@ class FourKHDHubProvider(context: Context) : MainAPI() {
     override suspend fun search(query: String, page: Int): SearchResponseList {
         if (query.isBlank()) return newSearchResponseList(emptyList(), false)
         val term = URLEncoder.encode(query.trim(), "UTF-8")
-        val doc = app.get("$mainUrl/?s=$term&pagex=$page").document
+        val doc = fetchPage("$mainUrl/?s=$term&pagex=$page")
         return newSearchResponseList(listing(doc), doc.hasNext())
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val doc = app.get(url).document
+        val doc = fetchPage(url)
         val title = doc.selectFirst("h1.page-title")?.text()
             ?.replace(Regex("""\s*\(\d{4}\)$"""), "") ?: return null
         val response = if ("-series-" in url || doc.selectFirst(".episode-item") != null) {

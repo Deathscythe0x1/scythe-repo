@@ -1,5 +1,6 @@
 package com.fourkhdhub
 
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
@@ -7,6 +8,9 @@ internal data class Card(val title: String, val url: String, val poster: String?
 internal data class Numbering(val season: Int, val episode: Int)
 
 internal object Catalog {
+    // NiceResponse.document omits the base URI, so absUrl would drop relative title links.
+    fun parsePage(html: String, responseUrl: String): Document = Jsoup.parse(html, responseUrl)
+
     private val yearPattern = Regex("""\b(?:19|20)\d{2}\b""")
     private val numbering = Regex("""(?i)S(\d+)[ ._-]*E(\d+)""")
     private val digits = Regex("""\d+""")
