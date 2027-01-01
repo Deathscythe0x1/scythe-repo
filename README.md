@@ -8,11 +8,17 @@ A minimal [CloudStream](https://github.com/recloudstream/cloudstream) plugin rep
 
 | Plugin | Language | Description |
 |---|---|---|
-| **4KHDHub** | Hindi | Movies and TV series with multiple audio languages via HubCloud (Android) |
+| **4KHDHub** | Hindi | Movies, web series, OTT, anime, 4K HDR, Top IMDb and HDPlay4u listings (Android) |
 | **KatWorld** | Hindi | PikaHD, KatmovieHD, MoviesBaba, KatDrama & Katmovie4K |
 | **YouTube** | English | Search and play YouTube videos |
 
 ---
+
+### 4KHDHub playback
+
+The plugin tries smaller 4K encodes first and keeps 1080p available when the site offers it. If a title buffers, select the 1080p source in the player.
+
+On Android, a compatible TBox archive can stream through a temporary, device-only address. This option supports seeking without downloading the entire archive and is unavailable when casting. HDPlay4u playback depends on the site's player exposing a compatible stream.
 
 ## ➕ Install
 

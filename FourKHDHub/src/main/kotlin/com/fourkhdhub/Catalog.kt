@@ -32,10 +32,11 @@ internal object Catalog {
 
     private fun links(element: Element): List<String> {
         val title = element.select(".file-title, .episode-file-title").text()
+        val badges = element.select(".badge-size, .download-header .badge").text()
         return element.select("a[href]").filter {
             it.text().contains("HubCloud", true) || it.absUrl("href").startsWith("https://hubcloud.")
         }.map { it.absUrl("href") }.filter { it.startsWith("https://") }.map {
-            Source.from(title, it).encode()
+            Source.from(title, it, badges).encode()
         }.distinct()
     }
 

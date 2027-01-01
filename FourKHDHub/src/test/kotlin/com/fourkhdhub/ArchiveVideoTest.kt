@@ -1,0 +1,38 @@
+package com.fourkhdhub
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+
+class ArchiveVideoTest {
+    @Test fun smallerUhdAndNonRemuxSourcesComeFirst() {
+        val small = Source.from("2160p HEVC", "", "2.54 GB")
+        assertTrue(small.priority < Source.from("2160p HEVC", "", "8.17 GB").priority)
+        assertTrue(Source.from("1080p x264", "", "6 GB").priority <
+            Source.from("1080p AVC REMUX", "", "24 GB").priority)
+    }
+
+    @Test fun unalignedSeekSpansTwoStoredBlocks() {
+        val content = ByteArray(33000) { (it % 213).toByte() }
+        val zip = ByteArrayOutputStream()
+        for (pos in content.indices step 32768) {
+            val length = minOf(32768, content.size - pos)
+            zip.write(if (pos + length == content.size) 1 else 0)
+            zip.write(length)
+            zip.write(length shr 8)
+            zip.write(length.inv())
+            zip.write(length.inv() shr 8)
+            zip.write(content, pos, length)
+        }
+        val out = ByteArrayOutputStream()
+        val end = ArchiveVideo.copyBlocks(zip.toByteArray().inputStream(), out, 32754, 32842, content.size.toLong(), 1)
+        assertEquals(32843L, end)
+        assertArrayEquals(content.copyOfRange(32754, 32843), out.toByteArray())
+    }
+
+    @Test(expected = IOException::class)
+    fun compressedOrInvalidBlocksAreRejected() {
+        ArchiveVideo.copyBlocks(byteArrayOf(3, 0, 0, 0, 0).inputStream(), ByteArrayOutputStream(), 0, 16, 64, 0)
+    }
+}

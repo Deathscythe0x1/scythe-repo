@@ -34,7 +34,7 @@ internal object Playback {
                 add(Stream("https://${parts[1]}/api/file/${parts[2]}?download", quality, "PixelServer"))
             }
             doc.select("a#fsl[href], a.btn:contains(TBOX Server)").forEach {
-                val url = it.absUrl("href")
+                val url = it.absUrl("href").replace(" ", "%20").replace("#", "%23")
                 if (url.startsWith("https://") && !isHub(url)) {
                     add(Stream(url, quality, if (it.id() == "fsl") "FSL" else "TBox"))
                 }
@@ -54,7 +54,8 @@ internal object Playback {
             connection.readTimeout = 6000
             connection.setRequestProperty("Range", "bytes=0-31")
             connection.setRequestProperty("Accept-Encoding", "identity")
-            if (connection.responseCode !in listOf(200, 206)) return false
+            if (connection.responseCode != 206 ||
+                !connection.getHeaderField("Content-Range").orEmpty().startsWith("bytes 0-31/")) return false
             connection.inputStream.use { input ->
                 val bytes = ByteArray(8)
                 java.io.DataInputStream(input).readFully(bytes)

@@ -12,10 +12,22 @@ internal data class Source(val quality: Int, val priority: Int, val url: String)
         private val resolution = Regex("""(?i)(\d{3,4})p""")
         private val avc = Regex("""(?i)(?:x264|h\.?264|AVC)""")
 
-        fun from(title: String, url: String) = Source(
-            resolution.find(title)?.groupValues?.get(1)?.toIntOrNull() ?: 0,
-            if (avc.containsMatchIn(title)) 0 else 1, url
-        )
+        private val size = Regex("""(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\b""")
+
+        fun from(title: String, url: String, badges: String = ""): Source {
+            val height = resolution.find(title)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            val mb = size.find(badges)?.groupValues?.let {
+                (it[1].toDouble() * if (it[2].equals("GB", true)) 1024 else 1).toInt()
+            } ?: 100_000
+            // Prefer compact UHD encodes and hardware-friendly AVC for HD.
+            val penalty = when {
+                title.contains("REMUX", true) -> 500_000
+                title.contains("AV1", true) -> 400_000
+                height <= 1080 && !avc.containsMatchIn(title) -> 200_000
+                else -> 0
+            }
+            return Source(height, penalty + mb, url)
+        }
 
         // Version 1 saved bare URLs in CloudStream's episode cache.
         fun parse(line: String): Source? {
@@ -37,7 +49,7 @@ internal class Sources(
     private val playable: (String) -> Boolean = Playback::playable,
     private val report: (String) -> Unit = {}
 ) {
-    suspend fun load(data: String, emit: suspend (Stream) -> Unit): Boolean = withContext(Dispatchers.IO) {
+    suspend fun load(data: String, casting: Boolean = false, emit: suspend (Stream) -> Unit): Boolean = withContext(Dispatchers.IO) {
         val sources = data.lines().mapNotNull(Source::parse).distinctBy { it.url }
             .sortedWith(compareBy<Source> { it.quality != 1080 }.thenBy { it.priority }.thenByDescending { it.quality })
         val seen = mutableSetOf<String>()
@@ -46,7 +58,7 @@ internal class Sources(
             // Each redirect has its own countdown. Skip duplicate encodes after a verified result.
             if (source.quality in resolutions) continue
             val stream = try {
-                resolve(source, seen)
+                resolve(source, seen, casting)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -60,7 +72,7 @@ internal class Sources(
         seen.isNotEmpty()
     }
 
-    private suspend fun resolve(source: Source, seen: Set<String>): Stream? {
+    private suspend fun resolve(source: Source, seen: Set<String>, casting: Boolean): Stream? {
         report("Resolving ${source.quality}p")
         val hub = redirect(source.url) ?: return failed("Redirect timed out")
         val host = fetch(hub)
@@ -70,6 +82,14 @@ internal class Sources(
         for (candidate in candidates) {
             if (candidate.url in seen) continue
             if (playable(candidate.url)) return candidate
+            if (candidate.server == "TBox" && !casting) {
+                val archive = ArchiveVideo.inspect(java.net.URL(candidate.url))
+                if (archive != null) {
+                    val local = LocalVideo.open(archive) ?: continue
+                    report("Verified TBox video with range support")
+                    return candidate.copy(url = local, server = "TBox • on device")
+                }
+            }
             report("${candidate.server} did not return video")
         }
         return null

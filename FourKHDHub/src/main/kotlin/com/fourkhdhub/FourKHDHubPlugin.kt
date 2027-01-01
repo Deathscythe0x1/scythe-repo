@@ -3,6 +3,8 @@ package com.fourkhdhub
 import com.lagradost.cloudstream3.*
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import com.lagradost.cloudstream3.plugins.Plugin
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.utils.ExtractorLink
@@ -37,10 +39,30 @@ class FourKHDHubProvider(context: Context) : MainAPI() {
     override var lang = "hi"
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
     override val hasMainPage = true
+    private val listingRequests = Semaphore(4)
     override val mainPage = mainPageOf(
-        "" to "Latest",
+        "" to "Home",
         "movies" to "Movies",
-        "series" to "TV Series"
+        "series" to "Web Series",
+        "2160p-HDR" to "4K HDR",
+        "anime" to "Anime",
+        "imdb" to "Top IMDb",
+        "hdplay-movie" to "HDPlay4u • Movies",
+        "hdplay-series" to "HDPlay4u • Web Series",
+        "hindi-movies" to "Hindi Movies",
+        "english-movies" to "English Movies",
+        "korean-series" to "Korean Series",
+        "drama-series" to "Drama Series",
+        "hindi-series" to "Hindi Series",
+        "english-series" to "English Series",
+        "netflix" to "OTT • Netflix",
+        "amazon_prime_video" to "OTT • Amazon Prime Video",
+        "jiohotstar" to "OTT • JioHotstar",
+        "disney" to "OTT • Disney+",
+        "apple_tv" to "OTT • Apple TV+",
+        "hbo_max" to "OTT • HBO Max",
+        "hulu" to "OTT • Hulu",
+        "crave" to "OTT • Crave"
     )
 
     private fun listing(doc: Document) = Catalog.cards(doc).map { card ->
@@ -63,7 +85,12 @@ class FourKHDHubProvider(context: Context) : MainAPI() {
         val category = request.data
         val path = if (category.isBlank()) "/?pagex=$page"
             else "/category/$category/?catx=$category&pagex=$page"
-        val doc = fetchPage(mainUrl + path)
+        if (category.startsWith("hdplay-")) {
+            return listingRequests.withPermit {
+                hdListing(page, request.name, category.removePrefix("hdplay-"))
+            }
+        }
+        val doc = listingRequests.withPermit { fetchPage(mainUrl + path) }
         return newHomePageResponse(request.name, listing(doc), doc.hasNext())
     }
 
@@ -77,6 +104,7 @@ class FourKHDHubProvider(context: Context) : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
+        if (url.startsWith(HD_PLAY)) return hdDetails(url)
         val doc = fetchPage(url)
         val title = doc.selectFirst("h1.page-title")?.text()
             ?.replace(Regex("""\s*\(\d{4}\)$"""), "") ?: return null
@@ -102,9 +130,12 @@ class FourKHDHubProvider(context: Context) : MainAPI() {
     override suspend fun loadLinks(
         data: String, isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit
-    ): Boolean = sources.load(data) { stream ->
-        callback(newExtractorLink(name, "$name • ${stream.server}", stream.url, ExtractorLinkType.VIDEO) {
-            quality = stream.quality
-        })
+    ): Boolean {
+        if (data.startsWith(HD_PLAY)) return hdPlayback(data, callback)
+        return sources.load(data, isCasting) { stream ->
+            callback(newExtractorLink(name, "$name • ${stream.server}", stream.url, ExtractorLinkType.VIDEO) {
+                quality = stream.quality
+            })
+        }
     }
 }

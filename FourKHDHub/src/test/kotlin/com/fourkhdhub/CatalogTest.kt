@@ -5,6 +5,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CatalogTest {
+    @Test fun compact4kEpisodeWinsEvenWhenListedLast() {
+        fun item(size: String, id: String) = """
+            <div class="episode-download-item">
+              <div class="episode-file-title">Example S01E01 2160p HEVC</div>
+              <span class="badge-size">$size</span>
+              <a href="https://hubcloud.mov/drive/$id">HubCloud</a>
+            </div>
+        """
+        val doc = Jsoup.parse(item("8.17 GB", "large") + item("2.54 GB", "compact"))
+        val first = Catalog.episodes(doc).getValue(Numbering(1, 1))
+            .mapNotNull(Source::parse).minBy { it.priority }
+        assertEquals("https://hubcloud.mov/drive/compact", first.url)
+        assertEquals(2160, first.quality)
+    }
+
     @Test fun relativeTitlesSurviveCloudStreamResponseParsing() {
         val html = """<a href="/dark-series-1/" class="movie-card"><span class="movie-card-title">Dark</span></a>"""
         assertEquals(emptyList<Card>(), Catalog.cards(Jsoup.parse(html)))
