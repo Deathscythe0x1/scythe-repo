@@ -57,46 +57,55 @@ internal class Sources(
         for (source in sources) {
             // Each redirect has its own countdown. Skip duplicate encodes after a verified result.
             if (source.quality in resolutions) continue
-            val stream = try {
+            val streams = try {
                 resolve(source, seen, casting)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 report("Source failed: ${error.javaClass.simpleName}")
-                null
-            } ?: continue
-            seen.add(stream.url)
-            resolutions.add(source.quality)
-            emit(stream)
+                emptyList()
+            }
+            for (stream in streams) {
+                if (!seen.add(stream.url)) continue
+                resolutions.add(source.quality)
+                emit(stream)
+            }
         }
         seen.isNotEmpty()
     }
 
-    private suspend fun resolve(source: Source, seen: Set<String>, casting: Boolean): Stream? {
+    private suspend fun resolve(source: Source, seen: Set<String>, casting: Boolean): List<Stream> {
         report("Resolving ${source.quality}p")
         val hub = redirect(source.url) ?: return failed("Redirect timed out")
         val host = fetch(hub)
         val page = Playback.serverPage(host) ?: return failed("Missing host download button")
         val candidates = Playback.streams(fetch(page))
         if (candidates.isEmpty()) return failed("No supported mirrors")
-        for (candidate in candidates) {
+        val results = mutableListOf<Stream>()
+        val preferTBox = source.quality >= 2160 && !casting
+        for (candidate in candidates.sortedBy { preferTBox && it.server != "TBox" }) {
             if (candidate.url in seen) continue
-            if (playable(candidate.url)) return candidate
-            if (candidate.server == "TBox" && !casting) {
-                val archive = ArchiveVideo.inspect(java.net.URL(candidate.url))
-                if (archive != null) {
+            try {
+                if (playable(candidate.url)) {
+                    results.add(candidate)
+                } else if (candidate.server == "TBox" && !casting) {
+                    val archive = ArchiveVideo.inspect(java.net.URL(candidate.url)) ?: continue
                     val local = LocalVideo.open(archive) ?: continue
                     report("Verified TBox video with range support")
-                    return candidate.copy(url = local, server = "TBox • on device")
+                    results.add(candidate.copy(url = local, server = "TBox • on device"))
+                } else {
+                    report("${candidate.server} did not return video")
                 }
+            } catch (_: java.io.IOException) {
+                report("${candidate.server} unavailable")
             }
-            report("${candidate.server} did not return video")
+            if (results.isNotEmpty() && (!preferTBox || candidate.server != "TBox")) break
         }
-        return null
+        return results
     }
 
-    private fun failed(reason: String): Stream? {
+    private fun failed(reason: String): List<Stream> {
         report(reason)
-        return null
+        return emptyList()
     }
 }

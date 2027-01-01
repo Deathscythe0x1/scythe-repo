@@ -9,7 +9,7 @@ import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-// TBox sometimes wraps one MKV in a ZIP64 stream of fixed-size, uncompressed
+// TBox sometimes wraps one MKV in a ZIP or ZIP64 stream of fixed-size, uncompressed
 // DEFLATE blocks. Only that layout can be mapped directly to video byte ranges.
 internal class ArchiveVideo private constructor(
     val size: Long, private val offset: Long, private val remote: URL
@@ -20,7 +20,7 @@ internal class ArchiveVideo private constructor(
         require(start in 0 until size && end in start until size)
         var position = start
         while (position <= end) {
-            val lastBlock = minOf(end / BLOCK, position / BLOCK + 127)
+            val lastBlock = minOf(end / BLOCK, position / BLOCK + 511)
             val lastByte = archiveOffset(lastBlock * BLOCK) + 4 + minOf(BLOCK.toLong(), size - lastBlock * BLOCK)
             range(remote, archiveOffset(position), lastByte) { input, _ ->
                 position = copyBlocks(input, out, position, end, size, lastBlock)
@@ -72,13 +72,20 @@ internal class ArchiveVideo private constructor(
                 h.u16(offset + 1) != BLOCK || h.u16(offset + 3) != 65535 - BLOCK) return null
             if (!Playback.videoHeader(head.copyOfRange(offset + 5, offset + 13))) return null
             val index = (tail.size - 46 downTo 24).firstOrNull { t.getInt(it) == 0x02014b50 } ?: return null
-            val extra = index + 46 + t.u16(index + 28)
-            if (extra + 20 > tail.size || t.u16(extra) != 1 || t.u16(extra + 2) < 16) return null
-            val length = t.getLong(extra + 4)
-            val compressed = t.getLong(extra + 12)
+            val zip64 = t.getInt(index + 20) == -1 && t.getInt(index + 24) == -1
+            val descriptor = if (zip64) 24 else 16
+            if (t.getInt(index - descriptor) != 0x08074b50) return null
+            val (length, compressed) = if (zip64) {
+                val extra = index + 46 + t.u16(index + 28)
+                if (extra + 20 > tail.size || t.u16(extra) != 1 || t.u16(extra + 2) < 16) return null
+                t.getLong(extra + 4) to t.getLong(extra + 12)
+            } else {
+                (t.getInt(index + 24).toLong() and 0xffffffffL) to
+                    (t.getInt(index + 20).toLong() and 0xffffffffL)
+            }
             if (length !in BLOCK.toLong()..(256L shl 30)) return null
             if (compressed != length + 5 * ((length + BLOCK - 1) / BLOCK)) return null
-            if (offset + compressed + 24 != total - tail.size + index) return null
+            if (offset + compressed + descriptor != total - tail.size + index) return null
             return ArchiveVideo(length, offset.toLong(), url)
         }
 

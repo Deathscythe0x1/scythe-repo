@@ -6,6 +6,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackTest {
+    @Test fun failedUhdArchiveDoesNotPreventDirectFallback() = runBlocking {
+        val mirrors = Jsoup.parse("""
+            <title>Example 2160p</title>
+            <a class="btn" href="https://example.org/invalid">TBox Server</a>
+            <a id="pxl-1" href="https://pixeldrain.dev/u/fallback">Pixel</a>
+        """)
+        val resolver = Sources({ it }, { if (it == hub) download else mirrors }, {
+            if ("invalid" in it) throw java.io.IOException()
+            true
+        })
+        val results = mutableListOf<Stream>()
+        assertTrue(resolver.load("2160|0|$hub") { results.add(it) })
+        assertEquals("PixelServer", results.single().server)
+    }
+
     private val hub = "https://hubcloud.mov/drive/example"
     private val page = "https://gamerxyt.com/hubcloud.php?id=example"
     private val download = Jsoup.parse("""<a id="download" href="$page">Download</a>""")
