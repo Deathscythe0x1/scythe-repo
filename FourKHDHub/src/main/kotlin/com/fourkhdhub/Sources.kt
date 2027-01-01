@@ -99,7 +99,9 @@ internal class Sources(
             } catch (_: java.io.IOException) {
                 report("${candidate.server} unavailable")
             }
-            if (results.isNotEmpty() && (!preferTBox || candidate.server != "TBox")) break
+            // A small initial probe can pass even when the player later gets HTTP 403.
+            // Keep a second independent mirror for both HD and UHD where available.
+            if (results.size >= 2) break
         }
         return results
     }

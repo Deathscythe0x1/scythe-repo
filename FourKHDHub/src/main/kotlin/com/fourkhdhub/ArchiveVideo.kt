@@ -8,6 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
 
 // TBox sometimes wraps one MKV in a ZIP or ZIP64 stream of fixed-size, uncompressed
 // DEFLATE blocks. Only that layout can be mapped directly to video byte ranges.
@@ -15,15 +16,30 @@ internal class ArchiveVideo private constructor(
     val size: Long, private val offset: Long, private val remote: URL
 ) {
     private fun archiveOffset(position: Long) = offset + position / BLOCK * (BLOCK + 5)
+    // The player reopens the header and seeks to the cue table when resuming.
+    // Retain only the first and last eight decoded blocks per session (512 KiB).
+    private val metadata = ConcurrentHashMap<Long, ByteArray>()
 
     fun copy(start: Long, end: Long, out: OutputStream) {
         require(start in 0 until size && end in start until size)
         var position = start
         while (position <= end) {
+            val cached = metadata[position / BLOCK]
+            if (cached != null) {
+                val skip = (position % BLOCK).toInt()
+                val count = minOf(cached.size - skip.toLong(), end - position + 1).toInt()
+                out.write(cached, skip, count)
+                position += count
+                continue
+            }
             val lastBlock = minOf(end / BLOCK, position / BLOCK + 511)
             val lastByte = archiveOffset(lastBlock * BLOCK) + 4 + minOf(BLOCK.toLong(), size - lastBlock * BLOCK)
             range(remote, archiveOffset(position), lastByte) { input, _ ->
-                position = copyBlocks(input, out, position, end, size, lastBlock)
+                position = copyBlocks(input, out, position, end, size, lastBlock) { block, bytes, length ->
+                    if (block < 8 || block > (size - 1) / BLOCK - 8) {
+                        metadata.putIfAbsent(block, bytes.copyOf(length))
+                    }
+                }
             }
         }
     }
@@ -90,7 +106,8 @@ internal class ArchiveVideo private constructor(
         }
 
         internal fun copyBlocks(
-            input: InputStream, out: OutputStream, start: Long, end: Long, size: Long, lastBlock: Long
+            input: InputStream, out: OutputStream, start: Long, end: Long, size: Long, lastBlock: Long,
+            onBlock: ((Long, ByteArray, Int) -> Unit)? = null
         ): Long {
             val data = DataInputStream(input)
             val bytes = ByteArray(BLOCK)
@@ -103,6 +120,7 @@ internal class ArchiveVideo private constructor(
                     data.read() + data.read() * 256 != length ||
                     data.read() + data.read() * 256 != 65535 - length) throw IOException("Unsupported ZIP block")
                 data.readFully(bytes, 0, length)
+                onBlock?.invoke(pos / BLOCK, bytes, length)
                 val count = minOf(length - skip.toLong(), end - pos + 1).toInt()
                 out.write(bytes, skip, count)
                 pos += count

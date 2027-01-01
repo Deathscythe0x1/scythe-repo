@@ -51,6 +51,13 @@ class PlaybackTest {
         assertFalse(Playback.videoHeader("<html>404".toByteArray()))
     }
 
+    @Test fun hdKeepsAnIndependentBackupEvenWhenPixelPassesItsProbe() = runBlocking {
+        val resolver = Sources({ it }, { if (it == hub) download else servers }, { true })
+        val results = mutableListOf<Stream>()
+        assertTrue(resolver.load("1080|0|$hub") { results.add(it) })
+        assertEquals(listOf("PixelServer", "FSL"), results.map { it.server })
+    }
+
     @Test fun cachedVersionOneLinkFallsBackToWorkingServer() = runBlocking {
         val resolver = Sources({ it }, { if (it == hub) download else servers }, { it.endsWith("/backup") })
         val results = mutableListOf<Stream>()

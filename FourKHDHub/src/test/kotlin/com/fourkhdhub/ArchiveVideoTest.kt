@@ -43,7 +43,12 @@ class ArchiveVideoTest {
             zip.write(content, pos, length)
         }
         val out = ByteArrayOutputStream()
-        val end = ArchiveVideo.copyBlocks(zip.toByteArray().inputStream(), out, 32754, 32842, content.size.toLong(), 1)
+        val blocks = mutableMapOf<Long, ByteArray>()
+        val end = ArchiveVideo.copyBlocks(zip.toByteArray().inputStream(), out, 32754, 32842, content.size.toLong(), 1) { index, bytes, length ->
+            blocks[index] = bytes.copyOf(length)
+        }
+        assertArrayEquals(content.copyOfRange(0, 32768), blocks[0L])
+        assertArrayEquals(content.copyOfRange(32768, content.size), blocks[1L])
         assertEquals(32843L, end)
         assertArrayEquals(content.copyOfRange(32754, 32843), out.toByteArray())
     }

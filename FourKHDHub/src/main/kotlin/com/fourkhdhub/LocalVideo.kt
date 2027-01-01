@@ -7,6 +7,7 @@ import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.UUID
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 // One random, loopback-only resource per fallback. Never accept a destination
@@ -33,7 +34,8 @@ internal object LocalVideo {
                     } catch (_: SocketTimeoutException) {
                         if (slots.availablePermits() == 3) break else continue
                     }
-                    if (!slots.tryAcquire()) {
+                    // A seek can arrive while the old range is still disconnecting.
+                    if (!slots.tryAcquire(3, TimeUnit.SECONDS)) {
                         socket.close()
                         continue
                     }
