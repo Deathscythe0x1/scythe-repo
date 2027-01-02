@@ -8,6 +8,8 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -394,9 +396,9 @@ private fun Page.listing(owner: Site, number: Int): Listing? {
     return Listing(found.values.toList(), next && found.isNotEmpty())
 }
 
-private data class Part(val season: Int, val episode: Int)
+internal data class Part(val season: Int, val episode: Int)
 private fun String.seasonNumber() = seasonPattern.find(this)?.groupValues?.get(1)?.toIntOrNull()
-private fun String.part(defaultSeason: Int): Part? {
+internal fun String.part(defaultSeason: Int): Part? {
     val m = episodePattern.find(this) ?: crossPattern.find(this) ?: return null
     val number = m.groupValues[2].toIntOrNull() ?: return null
     if (number > 999 || Regex("""^\s*(?:-|–|to)\s*\d{1,4}\b""", RegexOption.IGNORE_CASE)
@@ -412,8 +414,22 @@ private val skipHost = listOf("katworld.net", "t.me", "telegram.me", "telegram.o
 private val playText = Regex("""(?i)\b(?:play|watch|stream|server|mirror|download|links?|hevc|x26[45]|subs?|subtitles?|hd|sd)\b""")
 private val resetText = Regex("""(?i)\b(?:season pack|zip pack|all episodes|complete series|storyline|screenshots|trailer|review of)\b""")
 private val mediaSelector = "a[href], iframe[src], iframe[data-src], video[src], video[data-src], video source, track[src], [data-video], [data-embed]"
-private data class Source(val url: String, val ref: String, val sub: String = "", val label: String = "") {
-    fun json(): JSONObject = JSONObject().put("url", url).put("ref", ref).put("sub", sub).put("label", label)
+private val brokenPlayer = Regex("""^https://links\.kmhd\.me(play|file|pack)(?=[/?])""", RegexOption.IGNORE_CASE)
+private fun String.playerUrl() = brokenPlayer.replaceFirst(this, "https://links.kmhd.me/$1")
+private fun String.isZip() = path().endsWith(".zip") ||
+    URI(this).query.orEmpty().split('&').any { it.endsWith(".zip", true) }
+private fun String.isPackPage() = on("kmhd.me") && (path() == "/pack" || path().startsWith("/pack/"))
+private val zipLabel = Regex("""(?i)\bzip\b""")
+private val packLabel = Regex("""(?i)\b(?:season pack|complete season|all episodes|zip pack|(?:season|episodes?)\s*\d+\s*[-–]\s*\d+)""")
+private data class Source(
+    val url: String, val ref: String, val sub: String = "", val label: String = "",
+    val target: Part? = null, val pack: Boolean = false, val archive: Boolean = false
+) {
+    fun json(): JSONObject = JSONObject().put("url", url).put("ref", ref).put("sub", sub).put("label", label).apply {
+        target?.let { put("season", it.season).put("episode", it.episode) }
+        if (pack) put("pack", true)
+        if (archive) put("archive", true)
+    }
 }
 private fun List<Source>.encode(): String {
     if (isEmpty() || all { it.sub.isNotEmpty() }) return ""
@@ -429,21 +445,23 @@ private fun decode(data: String, base: String): List<Source> {
     return rows.mapNotNull {
         val ref = base.resolveHttp(it.string("ref")) ?: base
         val url = ref.resolveHttp(it.string("url")) ?: return@mapNotNull null
-        Source(url, ref, it.string("sub"), it.string("label"))
+        val part = if (it.has("episode")) Part(it.optInt("season", 1), it.optInt("episode")) else null
+        Source(url, ref, it.string("sub"), it.string("label"), part, it.optBoolean("pack"), it.optBoolean("archive"))
     }
 }
 
-private fun Element.asSource(base: String, inEpisode: Boolean): Source? {
+private fun Element.asSource(base: String, inEpisode: Boolean, pika: Boolean = false): Source? {
     val raw = firstAttr("data-video", "data-embed", "data-src", "href", "src")
-    val url = base.resolveHttp(raw) ?: return null
+    val url = base.resolveHttp(if (pika) raw.trim().playerUrl() else raw) ?: return null
     val path = url.path()
-    if (skipHost.any { url.on(it) } || skipFile.containsMatchIn(path) ||
+    val text = text().ifBlank { firstAttr("title", "label") }
+    val archive = pika && (url.isZip() || (zipLabel.containsMatchIn(text) && !url.on("kmhd.me")))
+    if (skipHost.any { url.on(it) } || (skipFile.containsMatchIn(path) && !(pika && path.endsWith(".zip"))) ||
         path == "/directlink" || path.contains("join-whatsapp") ||
         path.startsWith("/category/") || path.startsWith("/tag/") || url == base) return null
-    val text = text().ifBlank { firstAttr("title", "label") }
     val isSub = tagName() == "track" || caption.containsMatchIn(path)
     if (tagName() == "track" && attr("kind").lowercase() !in setOf("", "captions", "subtitles")) return null
-    if (!isSub && !video.containsMatchIn(path) && tagName() == "a" && !hasAttr("data-video") && !hasAttr("data-embed")) {
+    if (!archive && !isSub && !video.containsMatchIn(path) && tagName() == "a" && !hasAttr("data-video") && !hasAttr("data-embed")) {
         if (path.trim('/').isEmpty() && URI(url).query == null) return null
         val player = Regex("""^/(?:go|watch|embed|play|file|drive|download|e|v)(?:/|$)""").containsMatchIn(path)
         if (!player && !playText.containsMatchIn(text) && !resolution.containsMatchIn(text) &&
@@ -451,10 +469,10 @@ private fun Element.asSource(base: String, inEpisode: Boolean): Source? {
     }
     val lang = if (isSub) firstAttr("label", "srclang", "data-lang")
         .ifBlank { text.ifBlank { "Unknown" } } else ""
-    return Source(url, base, lang, resolution.find(text)?.value.orEmpty())
+    return Source(url, base, lang, resolution.find(text)?.value.orEmpty(), archive = archive)
 }
 
-private class Sources(val initialSeason: Int) {
+private class Sources(val initialSeason: Int, private val pika: Boolean = false) {
     val groups = linkedMapOf<Part?, MutableList<Source>>()
     fun add(part: Part?, src: Source) {
         groups.getOrPut(part) { mutableListOf() }.add(src)
@@ -488,7 +506,10 @@ private class Sources(val initialSeason: Int) {
                     Part(node.attr("data-season").toIntOrNull() ?: season, it)
                 }
                 if (explicit != null) { active = explicit; season = explicit.season }
-                val item = node.asSource(base, active != null) ?: return
+                val item = node.asSource(base, active != null, pika) ?: return
+                val seasonPack = pika && explicit == null && (packLabel.containsMatchIn(label) ||
+                    item.url.isPackPage() || item.archive && label.seasonNumber() != null)
+                if (seasonPack) active = null
                 add(active, item)
             }
             override fun tail(node: Node, depth: Int) = Unit
@@ -499,7 +520,6 @@ private class Sources(val initialSeason: Int) {
     fun addPlayer(page: Page): Boolean {
         val info = page.objects.firstNotNullOfOrNull { it.optJSONObject("info") } ?: return false
         val servers = page.objects.firstOrNull { it.has("streamtape_res") || it.has("streamwish_res") }
-            ?: return false
         var added = false
         val keys = info.keys()
         while (keys.hasNext()) {
@@ -507,6 +527,10 @@ private class Sources(val initialSeason: Int) {
             val file = row.string("name").replace('_', ' ')
             val part = file.part(initialSeason)
             if (part == null && info.length() > 1) continue
+            // Some rows have a filename but neither streaming host. Retain the
+            // episode number so a linked season ZIP can still cover this row.
+            if (pika && part != null) groups.getOrPut(part) { mutableListOf() }
+            if (servers == null || pika && file.endsWith(".zip", true)) continue
             for (key in listOf("streamtape_res", "streamwish_res")) {
                 val id = row.string(key)
                 if (!id.matches(Regex("[A-Za-z0-9_-]{3,100}"))) continue
@@ -539,7 +563,8 @@ internal typealias Extract = suspend (String, String, (SubtitleFile) -> Unit, (E
 abstract class KatWorldBaseProvider internal constructor(
     private val site: Site,
     private val http: Fetch = ::fetch,
-    private val extract: Extract = { link, ref, subs, videos -> loadExtractor(link, ref, subs, videos) }
+    private val extract: Extract = { link, ref, subs, videos -> loadExtractor(link, ref, subs, videos) },
+    private val readArchive: (String, String) -> PikaArchive = PikaArchive.Companion::read
 ) : MainAPI() {
     override var name = site.key
     override var mainUrl = site.home
@@ -583,6 +608,7 @@ abstract class KatWorldBaseProvider internal constructor(
             for (owner in owners) {
                 val portal = PORTAL + "?type=" + owner.key
                 val candidates = mutableListOf(portal, owner.home + "/")
+                if (owner == Site.PIKA) candidates.addAll(listOf("https://new.pikahd.co/", "https://www.pikahd.eu/"))
                 if (before?.owner == owner) candidates.add(before.base + "/")
                 val tried = mutableSetOf<String>()
                 for (start in candidates) {
@@ -733,18 +759,38 @@ abstract class KatWorldBaseProvider internal constructor(
         val summary = content.description(doc)
         val genres = content.select("li, p").map { it.text() }.firstOrNull { it.startsWith("Genre", true) && ':' in it }
             ?.substringAfter(':')?.split(',', '|')?.map { it.trim() }?.filter { it.length in 2..35 }?.take(8)
-        val sources = Sources(raw.seasonNumber() ?: 1)
+        val pika = site == Site.PIKA
+        val sources = Sources(raw.seasonNumber() ?: 1, pika)
         sources.scan(content, base)
         val common = sources.groups[null].orEmpty().distinctBy { it.url to it.sub }
         val expanded = mutableSetOf<String>()
-        for (watch in common.filter { it.url.on("kmhd.me") && it.url.path() == "/play" }.take(2)) {
+        val players = common.filter { it.url.on("kmhd.me") && !it.archive &&
+            (it.url.path().trimEnd('/') == "/play" || (pika && it.url.isPackPage())) }
+        for (watch in if (pika) players else players.take(2)) {
             val player = attempt { readPage(watch.url, base, http) { it.on("kmhd.me") && it.startsWith("https://") } }
             if (player != null && sources.addPlayer(player)) expanded.add(watch.url)
         }
         val sharedSubs = common.filter { it.sub.isNotEmpty() }
+        val packs = common.filter { it.archive }
+        val series = seriesPattern.containsMatchIn(raw)
+        // If mirrors describe the season, leave every archive untouched until
+        // the user picks an episode whose mirrors fail. ZIP-only posts need an index.
+        if (packs.isNotEmpty() && sources.groups.keys.none { it != null } &&
+            expanded.isEmpty() && series) {
+            for (pack in packs) {
+                val entries = attempt { withContext(Dispatchers.IO) {
+                    readArchive(pack.url, pack.ref).parts(sources.initialSeason)
+                } }.orEmpty()
+                for (part in entries) sources.groups.getOrPut(part) { mutableListOf() }
+            }
+        }
         val episodes = sources.groups.keys.filterNotNull().sortedWith(compareBy({ it.season }, { it.episode }))
             .mapNotNull { part ->
-                val payload = (sources.groups[part].orEmpty() + sharedSubs).encode()
+                val own = sources.groups[part].orEmpty()
+                val links = if (pika) {
+                    own.map { it.copy(target = part) } + packs.map { it.copy(target = part, pack = true) }
+                } else own
+                val payload = (links + sharedSubs).encode()
                 if (payload.isBlank()) return@mapNotNull null
                 newEpisode(url = payload, fix = false, initializer = {
                     name = "Episode " + part.episode
@@ -752,8 +798,10 @@ abstract class KatWorldBaseProvider internal constructor(
                     season = part.season
                 })
             }
-        val standalone = sources.groups[null].orEmpty().filterNot { it.url in expanded }
-        val result: LoadResponse = if (episodes.isNotEmpty() || seriesPattern.containsMatchIn(raw)) {
+        val standalone = sources.groups[null].orEmpty().filterNot {
+            it.url in expanded || (it.archive && series)
+        }
+        val result: LoadResponse = if (episodes.isNotEmpty() || series) {
             val parts = episodes.ifEmpty {
                 val data = standalone.encode()
                 if (data.isBlank()) emptyList() else listOf(newEpisode(url = data, fix = false, initializer = {
@@ -781,16 +829,15 @@ abstract class KatWorldBaseProvider internal constructor(
         subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit
     ): Boolean {
         val videos = Collections.synchronizedSet(mutableSetOf<String>())
+        val archives = Collections.synchronizedMap(linkedMapOf<String, Source>())
+        val pika = site == Site.PIKA
         val captions = Collections.synchronizedSet(mutableSetOf<Pair<String, String>>())
         val visited = mutableSetOf<String>()
-        val emit: (ExtractorLink) -> Unit = { link ->
-            if (link.url.isNotBlank() && videos.add(link.url)) callback(link)
-        }
         val subtitle: (SubtitleFile) -> Unit = { sub ->
             if (sub.url.isNotBlank() && captions.add(sub.url to sub.lang.lowercase())) subtitleCallback(sub)
         }
         suspend fun resolve(item: Source, depth: Int) {
-            val link = item.url
+            val link = if (pika) item.url.playerUrl() else item.url
             if (site != Site.ADULT && Site.ADULT.accepts(link.host())) return
             val path = link.path()
             if (item.sub.isNotEmpty() || caption.containsMatchIn(path)) {
@@ -800,6 +847,16 @@ abstract class KatWorldBaseProvider internal constructor(
                 return
             }
             if (depth > 2 || visited.size >= 32 || !visited.add(link)) return
+            if (pika && (item.archive || link.isZip())) {
+                archives[link] = item
+                return
+            }
+            val emit: (ExtractorLink) -> Unit = { stream ->
+                val url = stream.url
+                if (pika && attempt { url.isZip() } == true) {
+                    archives[url] = item.copy(url = url, ref = stream.referer.ifBlank { item.ref })
+                } else if (url.isNotBlank() && videos.add(url)) callback(stream)
+            }
             if (video.containsMatchIn(path)) {
                 val type = when {
                     path.endsWith(".m3u8") -> ExtractorLinkType.M3U8
@@ -831,11 +888,14 @@ abstract class KatWorldBaseProvider internal constructor(
                 }
             } ?: return
             if (wrapper.url.path().startsWith("/locked")) return
-            val inner = Sources(1)
+            val inner = Sources(item.target?.season ?: 1, pika)
             inner.addPlayer(wrapper)
-            wrapper.doc.select("video[src],video source,track[src],iframe[src],iframe[data-src],a[data-video],a[data-embed],.server a[href],a.download[href]")
-                .forEach { it.asSource(wrapper.url, false)?.let { src -> inner.add(null, src) } }
-            for (source in inner.groups[null].orEmpty().take(12)) attempt { resolve(source, depth + 1) }
+            val archiveSelector = if (pika) ",a[href*=.zip]" else ""
+            wrapper.doc.select("video[src],video source,track[src],iframe[src],iframe[data-src],a[data-video],a[data-embed],.server a[href],a.download[href]" + archiveSelector)
+                .forEach { it.asSource(wrapper.url, false, pika)?.let { src -> inner.add(null, src) } }
+            val nested = inner.groups[item.target].orEmpty() +
+                if (item.target != null) inner.groups[null].orEmpty() else emptyList()
+            for (source in nested.take(12)) attempt { resolve(source.copy(target = item.target), depth + 1) }
         }
         val items = decode(data, mainUrl).sortedBy {
             when {
@@ -848,6 +908,18 @@ abstract class KatWorldBaseProvider internal constructor(
         for (item in items) {
             if (videos.isNotEmpty() && item.url.on("kmhd.me") && item.url.path().startsWith("/file/")) continue
             attempt { resolve(item, 0) }
+        }
+        if (pika && videos.isEmpty() && !isCasting) {
+            for (archive in archives.values.toList()) {
+                val local = attempt { withContext(Dispatchers.IO) {
+                    val zip = readArchive(archive.url, archive.ref)
+                    zip.open(archive.target, archive.pack)?.let { PikaStream.serve(it) }
+                } } ?: continue
+                callback(newExtractorLink(name, "$name • ZIP", local, ExtractorLinkType.VIDEO) {
+                    quality = getQualityFromName(archive.label)
+                })
+                return true
+            }
         }
         return videos.isNotEmpty()
     }

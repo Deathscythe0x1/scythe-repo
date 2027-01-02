@@ -16,6 +16,8 @@ A minimal [CloudStream](https://github.com/recloudstream/cloudstream) plugin rep
 
 ### KatWorld
 
+PikaHD checks each episode's mirrors first. If none returns a stream, it can play a matching video inside a directly linked ZIP or ZIP64 archive on the device. The host must support byte ranges, and the video must use stored entries or compatible fixed-size blocks. ZIP playback does not support casting. A ZIP-only season uses the archive index to list episodes.
+
 Katmovie18 is a separate 18+ provider inside KatWorld. To see it, include **NSFW** in CloudStream's preferred media types and select **Katmovie18** from the home provider list. The other KatWorld providers keep their existing media types.
 
 ### 4KHDHub playback
