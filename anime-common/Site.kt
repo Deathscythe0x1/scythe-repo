@@ -15,7 +15,8 @@ internal data class Site(val label: String, val host: String, val home: String, 
             u.host?.removePrefix("www.") == host
     }.getOrDefault(false)
 
-    fun search(q: String) = root + searchPath + URLEncoder.encode(q.trim(), "UTF-8").replace("+", "%20")
+    fun search(q: String) = if (host == "animepahe.pw") root + searchPath
+        else root + searchPath + URLEncoder.encode(q.trim(), "UTF-8").replace("+", "%20")
 
     private fun detail(link: String): String? {
         if (!owns(link)) return null
@@ -60,7 +61,7 @@ internal data class Site(val label: String, val host: String, val home: String, 
     }
 
     fun episodes(doc: Document, url: String): List<EpisodeLink> {
-        if (!owns(url) || host == "mkissa.to") return emptyList()
+        if (!owns(url)) return emptyList()
         val path = URI(url).path.trimEnd('/')
         val id = path.substringAfterLast('/')
         val data by lazy { doc.data() }
