@@ -9,10 +9,15 @@ A minimal [CloudStream](https://github.com/recloudstream/cloudstream) plugin rep
 | Plugin | Language | Description |
 |---|---|---|
 | **4KHDHub** | Hindi | Movies, web series, OTT, anime, 4K HDR, Top IMDb and HDPlay4u listings (Android) |
+| **AnimeVilla** | Hindi | Dubbed anime series and movies, trending titles, ongoing releases, genres and A–Z |
 | **KatWorld** | Hindi | PikaHD, KatmovieHD, MoviesBaba, KatDrama, Katmovie4K and Katmovie18 (18+) |
 | **YouTube** | English | Search and play YouTube videos |
 
 ---
+
+### AnimeVilla
+
+Select **AnimeVilla** from CloudStream's home provider list. Search by title or browse the episode, movie and genre rows. The extension checks the site's episode mirrors and can read a matching video from a supported ZIP on the device. ZIP playback cannot be cast. When mirrors are unavailable, the Watch Now fallback depends on the embedded player providing a compatible stream.
 
 ### KatWorld
 
