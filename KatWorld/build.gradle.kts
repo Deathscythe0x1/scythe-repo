@@ -1,12 +1,17 @@
-version = 10
+version = 11
+
+// Exercise the provider against the same CloudStream API used to compile the plugin.
+configurations.getByName("testImplementation").extendsFrom(configurations.getByName("compileOnly"))
 
 dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    testImplementation("junit:junit:4.13.2")
+    testRuntimeOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 }
 
 cloudstream {
     language = "hi"
-    description = "KatWorld All-in-One (PikaHD, KatmovieHD, MoviesBaba, KatDrama, Katmovie4K)"
+    description = "KatWorld All-in-One (PikaHD, KatmovieHD, MoviesBaba, KatDrama, Katmovie4K, Katmovie18 [NSFW])"
     authors = listOf("Deathscythe0x1")
 
     status = 1

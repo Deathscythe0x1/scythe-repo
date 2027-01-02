@@ -36,6 +36,7 @@ class KatWorldPlugin : BasePlugin() {
         registerMainAPI(MoviesBabaProvider())
         registerMainAPI(KatDramaProvider())
         registerMainAPI(KatMovie4KProvider())
+        registerMainAPI(KatMovie18Provider())
     }
 }
 
@@ -47,7 +48,8 @@ internal enum class Site(
     HD("KatmovieHD", "https://katmoviehd.org"),
     BABA("MoviesBaba", "https://moviesbaba.lol"),
     DRAMA("KatDrama", "https://katdrama.my", TvType.AsianDrama),
-    UHD("Katmovie4K", "https://katmovie4k.com");
+    UHD("Katmovie4K", "https://katmovie4k.com"),
+    ADULT("Katmovie18", "https://new.katmovie18.my", TvType.NSFW, TvType.NSFW);
 
     fun accepts(host: String): Boolean {
         val labels = host.lowercase().split('.')
@@ -63,11 +65,24 @@ class KatMovieHDProvider : KatWorldBaseProvider(Site.HD)
 class MoviesBabaProvider : KatWorldBaseProvider(Site.BABA)
 class KatDramaProvider : KatWorldBaseProvider(Site.DRAMA)
 class KatMovie4KProvider : KatWorldBaseProvider(Site.UHD)
+class KatMovie18Provider : KatWorldBaseProvider(Site.ADULT)
 
 // CloudStream needs the row names before the first network request. Keep the
 // website's category keys here and resolve their paths on the current domain.
 private fun Site.sections(): List<MainPageData> {
     val rows = when (this) {
+        Site.ADULT -> listOf(
+            "series" to "Series",
+            "dubbed-movie" to "Dubbed Movies",
+            "hindi-dubbed" to "Hindi Dubbed",
+            "dual-audio" to "Dual Audio",
+            "english-subtitles" to "English Subtitles",
+            "in-english-only" to "English",
+            "korean" to "Korean",
+            "romance" to "Romance",
+            "drama" to "Drama",
+            "thriller" to "Thriller"
+        )
         Site.HD -> listOf(
             "movie" to "Movies",
             "hindi-dubbed" to "Hindi Dubbed",
@@ -529,7 +544,10 @@ abstract class KatWorldBaseProvider internal constructor(
     override var name = site.key
     override var mainUrl = site.home
     override var lang = "hi"
-    override val supportedTypes = setOf(site.movie, site.series, TvType.Movie, TvType.TvSeries)
+    // CloudStream filters individual providers by supportedTypes. Keep the adult
+    // catalogue out of movie/series searches unless NSFW is selected.
+    override val supportedTypes = if (site == Site.ADULT) setOf(TvType.NSFW)
+        else setOf(site.movie, site.series, TvType.Movie, TvType.TvSeries)
     override val hasMainPage = true
     override val mainPage = site.sections()
 
@@ -602,7 +620,8 @@ abstract class KatWorldBaseProvider internal constructor(
     }
 
     private fun Post.response(): SearchResponse {
-        val series = seriesPattern.containsMatchIn(raw) || categories.any { it.startsWith("tv-series") } || raw.part(1) != null
+        val series = seriesPattern.containsMatchIn(raw) || categories.any { it.startsWith("tv-series") } ||
+            (site == Site.ADULT && "series" in categories) || raw.part(1) != null
         val title = clean(raw)
         val date = yearPattern.find(raw)?.value?.toIntOrNull()
         val result = when {
@@ -772,6 +791,7 @@ abstract class KatWorldBaseProvider internal constructor(
         }
         suspend fun resolve(item: Source, depth: Int) {
             val link = item.url
+            if (site != Site.ADULT && Site.ADULT.accepts(link.host())) return
             val path = link.path()
             if (item.sub.isNotEmpty() || caption.containsMatchIn(path)) {
                 subtitle(newSubtitleFile(item.sub.ifEmpty { "Unknown" }, link) {
@@ -806,7 +826,7 @@ abstract class KatWorldBaseProvider internal constructor(
             if (!(Site.values().any { it.accepts(link.host()) } || link.on("kmhd.me"))) return
             val wrapper = attempt {
                 readPage(link, item.ref, http) { u ->
-                    u.startsWith("https://") && (Site.values().any { it.accepts(u.host()) } ||
+                    u.startsWith("https://") && (Site.values().any { (it != Site.ADULT || site == it) && it.accepts(u.host()) } ||
                         u.on("kmhd.me") || u.on("vidxone.com"))
                 }
             } ?: return

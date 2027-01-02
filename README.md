@@ -9,10 +9,14 @@ A minimal [CloudStream](https://github.com/recloudstream/cloudstream) plugin rep
 | Plugin | Language | Description |
 |---|---|---|
 | **4KHDHub** | Hindi | Movies, web series, OTT, anime, 4K HDR, Top IMDb and HDPlay4u listings (Android) |
-| **KatWorld** | Hindi | PikaHD, KatmovieHD, MoviesBaba, KatDrama & Katmovie4K |
+| **KatWorld** | Hindi | PikaHD, KatmovieHD, MoviesBaba, KatDrama, Katmovie4K and Katmovie18 (18+) |
 | **YouTube** | English | Search and play YouTube videos |
 
 ---
+
+### KatWorld
+
+Katmovie18 is a separate 18+ provider inside KatWorld. To see it, include **NSFW** in CloudStream's preferred media types and select **Katmovie18** from the home provider list. The other KatWorld providers keep their existing media types.
 
 ### 4KHDHub playback
 
