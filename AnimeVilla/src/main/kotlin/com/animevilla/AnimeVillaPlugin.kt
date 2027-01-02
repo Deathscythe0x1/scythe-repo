@@ -2,7 +2,8 @@ package com.animevilla
 
 import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.network.WebViewResolver
-import com.lagradost.cloudstream3.plugins.BasePlugin
+import android.content.Context
+import com.lagradost.cloudstream3.plugins.Plugin
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
@@ -16,9 +17,9 @@ import org.jsoup.Jsoup
 import java.net.URLEncoder
 
 @CloudstreamPlugin
-class AnimeVillaPlugin : BasePlugin() {
-    override fun load() {
-        registerMainAPI(AnimeVillaProvider())
+class AnimeVillaPlugin : Plugin() {
+    override fun load(context: Context) {
+        registerMainAPI(AnimeVillaProvider(HubRedirect(context.applicationContext)::resolve))
     }
 }
 
@@ -27,7 +28,10 @@ private suspend fun fetchPage(url: String, ref: String): org.jsoup.nodes.Documen
     return Jsoup.parse(response.text, response.url)
 }
 
-internal class AnimeVillaProvider(private val fetch: Fetch = ::fetchPage) : MainAPI() {
+internal class AnimeVillaProvider(
+    private val redirect: suspend (String) -> String? = { it.takeIf(Playback::isHub) },
+    private val fetch: Fetch = ::fetchPage
+) : MainAPI() {
     override var mainUrl = SITE
     override var name = "AnimeVilla"
     override var lang = "hi"
@@ -64,7 +68,7 @@ internal class AnimeVillaProvider(private val fetch: Fetch = ::fetchPage) : Main
         val rows = show.watch?.let { optional { Catalog.episodes(fetch(it, url)) } }.orEmpty()
         fun payload(number: Int?, season: Int, row: EpisodeRow?): String {
             val groups = show.groups.filter { number == null || it.range == null || number in it.range }
-            val data = JSONObject().put("page", url).put("season", season)
+            val data = JSONObject().put("page", url).put("season", season).put("title", show.title)
             if (number != null) data.put("episode", number)
             data.put("groups", JSONArray().apply {
                 groups.forEach { put(JSONObject().put("url", it.url).put("label", it.label)) }
@@ -106,14 +110,22 @@ internal class AnimeVillaProvider(private val fetch: Fetch = ::fetchPage) : Main
         subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit
     ): Boolean {
         val item = runCatching { JSONObject(data) }.getOrNull() ?: return false
-        val mirrors = resolver.resolve(item, isCasting)
+        var mirrors = resolver.resolve(item, isCasting)
+        if (mirrors.isEmpty()) {
+            if (watch(item, subtitleCallback, callback)) return true
+            mirrors = optional { Backup(fetch, redirect, resolver).resolve(item, isCasting) }.orEmpty()
+        }
         for (mirror in mirrors) {
             callback(newExtractorLink(name, "$name • ${mirror.name}", mirror.url, ExtractorLinkType.VIDEO) {
                 quality = mirror.quality
             })
         }
-        if (mirrors.isNotEmpty()) return true
+        return mirrors.isNotEmpty()
+    }
 
+    private suspend fun watch(
+        item: JSONObject, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit
+    ): Boolean {
         val watch = item.optString("watch").takeIf { it.onHost("avstream.org") } ?: return false
         val servers = item.optJSONArray("servers") ?: return false
         var emitted = false
@@ -130,8 +142,10 @@ internal class AnimeVillaProvider(private val fetch: Fetch = ::fetchPage) : Main
         if (emitted) return true
         // Open the actual episode page and use only a media request made by its player.
         val request = optional {
-            WebViewResolver(interceptUrl = media, useOkhttp = false, userAgent = null, timeout = 15000L)
-                .resolveUsingWebView(watch, "$SITE/").first
+            kotlinx.coroutines.withTimeoutOrNull(9000L) {
+                WebViewResolver(interceptUrl = media, useOkhttp = false, userAgent = null, timeout = 8000L)
+                    .resolveUsingWebView(watch, "$SITE/").first
+            }
         } ?: return false
         val source = request.url.toString()
         if (!media.matches(source)) return false

@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 // Bundle the existing range reader and HubCloud parser in this independent CS3.
 // Give them a private package so the installed plugins can be updated separately.
@@ -6,7 +6,9 @@ val playbackSources = tasks.register<Sync>("preparePlaybackSources") {
     from(rootProject.file("KatWorld/src/main/kotlin/com/katworld")) {
         include("PikaArchive.kt", "PikaStream.kt")
     }
-    from(rootProject.file("FourKHDHub/src/main/kotlin/com/fourkhdhub/Playback.kt"))
+    from(rootProject.file("FourKHDHub/src/main/kotlin/com/fourkhdhub")) {
+        include("Playback.kt", "HubRedirect.kt")
+    }
     into(layout.buildDirectory.dir("generated/animeVilla"))
     filter { line: String ->
         when (line) {

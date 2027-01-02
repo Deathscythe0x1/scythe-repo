@@ -24,7 +24,7 @@ internal suspend fun <T> optional(block: suspend () -> T): T? = try {
 internal data class Hub(val url: String, val quality: Int, val pack: Boolean)
 internal data class Mirror(val url: String, val quality: Int, val name: String, val pack: Boolean)
 private val height = Regex("""(?i)\b(360|480|720|1080|1440|2160)p\b""")
-private fun String.quality() = height.find(this)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+internal fun String.quality() = height.find(this)?.groupValues?.get(1)?.toIntOrNull() ?: 0
 private val boxAddress = Regex("""https://(?:www\.)?hubcloud\.[a-z]+/drive/zd/[^/]+""")
 private fun String.isWorker() = Regex("""https://[a-zA-Z0-9.-]+\.workers\.dev/.+""").matches(this)
 
@@ -59,6 +59,8 @@ internal object Mirrors {
             for (a in doc.select("a#s3[href], a.btn[href]")) {
                 val link = a.absUrl("href").replace(" ", "%20").replace("#", "%23")
                 when {
+                    link.isWorker() && a.text().contains("Download File", true) ->
+                        add(Mirror(link, quality, "Download", hub.pack))
                     a.id() == "s3" && link.matches(Regex("""https://[a-z0-9.]+\.r2\.cloudflarestorage\.com/.+""")) ->
                         add(Mirror(link, quality, "FSL", hub.pack))
                     boxAddress.matches(link) && a.text().contains("TBOX", true) ->
@@ -97,8 +99,17 @@ internal class Resolver(private val fetch: Fetch, private val probe: (String) ->
             val url = item.optString("url").takeIf { it.onHost("hsalinks.in") } ?: return@parallel null
             Mirrors.hubs(fetch(url, ref), episode, item.optString("label"))
         }.flatten().distinctBy { it.url }.sortedByDescending { it.quality }.take(8)
+        fromHubs(hubs, season, episode, casting)
+    }
+
+    suspend fun fromHubs(
+        hubs: List<Hub>, season: Int, episode: Int?, casting: Boolean,
+        backup: BackupFile? = null
+    ): List<Mirror> = withContext(Dispatchers.IO) {
         val sources = hubs.parallel { hub ->
-            val server = Mirrors.next(fetch(hub.url, "https://hsalinks.in/")) ?: return@parallel null
+            val page = fetch(hub.url, if (backup == null) "https://hsalinks.in/" else "$FOUR/")
+            if (backup != null && !backup.matches(page.title())) return@parallel null
+            val server = Mirrors.next(page) ?: return@parallel null
             Mirrors.sources(fetch(server, hub.url), hub)
         }.flatten().distinctBy { it.url }
         val direct = sources.filter { !it.pack && it.name != "TBox" }.parallel { mirror ->
@@ -116,7 +127,10 @@ internal class Resolver(private val fetch: Fetch, private val probe: (String) ->
                 if (!candidate.pack && probe(link)) return@optional candidate.copy(url = link)
                 if (casting || !link.isWorker()) return@optional null
                 val archive = PikaArchive.read(link, "https://gamerxyt.com/")
-                val video = archive.open(episode?.let { Part(season, it) }, candidate.pack) ?: return@optional null
+                val part = if (backup != null && candidate.pack) {
+                    backup.member(archive.parts(season)) ?: return@optional null
+                } else episode?.let { Part(season, it) }
+                val video = archive.open(part, candidate.pack) ?: return@optional null
                 PikaStream.serve(video)?.let { candidate.copy(url = it, name = "TBox • ZIP") }
             }
             if (result != null) return@withContext listOf(result)

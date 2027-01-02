@@ -17,7 +17,7 @@ A minimal [CloudStream](https://github.com/recloudstream/cloudstream) plugin rep
 
 ### AnimeVilla
 
-Select **AnimeVilla** from CloudStream's home provider list. Search by title or browse the episode, movie and genre rows. The extension checks the site's episode mirrors and can read a matching video from a supported ZIP on the device. ZIP playback cannot be cast. When mirrors are unavailable, the Watch Now fallback depends on the embedded player providing a compatible stream.
+Select **AnimeVilla** from CloudStream's home provider list. Search by title or browse the episode, movie and genre rows. The extension checks the site's episode mirrors and can read a matching video from a supported ZIP on the device. ZIP playback cannot be cast. If the mirrors and Watch Now player offer no stream for an episode, AnimeVilla searches 4KHDHub for the same title, season and episode in Hindi. These backups are labeled 4KHDHub and work without a separate installation.
 
 ### KatWorld
 
